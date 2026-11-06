@@ -1,64 +1,65 @@
-# RIDGELINE ARENA v1.1.0 — Game Release ZIP
+# RIDGELINE ARENA v2.0.0 — 3D browser game + Render multiplayer
 
-This is a **real game release package**, containing a public-facing game page, a self-contained HTML game download and a Render multiplayer backend. It is not a different kind of file concealed as a ZIP. No external assets, trackers, or analytics.
+A working **single-file 3D first-person shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 3-version archive.
 
-## What is included
+## Files
 
-- `public/index.html` — public game website: game description, controls, how to download/open, live multiplayer count, and links to play/download.
-- `public/game.html` — full game in ONE HTML file, with offline solo mode and optional multiplayer.
-- `server.js` — Render-ready Node.js WebSocket multiplayer server with a live counts API.
-- `package.json` — Node.js dependency and run scripts.
-- `render.yaml` — optional Render Blueprint.
-
-A **separate standalone HTML download** is provided as `ridgeline-arena-v1.1.0-standalone.html`. You can also find the same playable HTML in `public/game.html`. The site at `/download` serves an HTML file that autofills the URL of your deployed server (if available), but the user must still press Connect for multiplayer.
+- `public/game.html`: the single playable 3D HTML file. Solo play works offline from a local file, provided the device/browser allows local HTML.
+- `public/index.html`: landing page, game information, accurate server-backed connected player count, older version listing, playable/downloadable 2D releases.
+- `public/versions/v1.1.0.html`: original RIDGELINE ARENA 2D game.
+- `public/versions/v1.0.0.html`: original NEON STRIKE 2D game.
+- `server.js`: Node HTTP server, REST room discovery, password-protected WebSocket rooms, authoritative movement/hit checking, and backward-compatible legacy rooms.
+- `package.json`, `render.yaml`: Render deployment.
 
 ## Deploy on Render
 
-1. Extract the ZIP and upload its contents to a GitHub repository.
-2. Log in to https://dashboard.render.com and create **New > Web Service** with that repository.
-3. Runtime: **Node**. Build command: `npm install --omit=dev`. Start command: `npm start`.
-4. Choose one instance (players in different instances will not share in-memory rooms).
-5. After deployment, visit `https://YOUR-NAME.onrender.com/` for the **release page**.
-6. Site buttons: **PLAY IN BROWSER** opens `/play`; **DOWNLOAD HTML GAME** downloads `/download`.
-7. Both players enter the same multiplayer room code and connect to the same Render URL. Downloaded HTML from the deployed site's Download button normally has the URL prefilled.
+1. Extract and push the ZIP contents into the root of a GitHub repository.
+2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 2.0.0, 1.1.0 and 1.0.0.
+4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
+5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
+6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
+7. Use **one server instance**. Rooms exist in this server's memory and aren't shared between multiple instances. Services may restart and clear active rooms.
 
-Optional environment variable `PUBLIC_URL=https://YOUR-NAME.onrender.com` makes download URL injection explicit if you use a custom domain/proxy.
+## Multiplayer room controls
 
-## Offline HTML mode
-
-Download `public/game.html` or the separately supplied standalone HTML and open with a browser (including from a device's Files app where supported). **Solo mode works without Internet**. Multiplayer needs Internet to reach Render. Local-file / Android file-open capabilities vary by browser. If a file refuses to open as a webpage, use a browser that supports opening local HTML, or open your Render site in the browser.
-
-## Real-time player counter
-
-- Public endpoint: `GET /api/stats` (also accessible from a locally opened HTML file with CORS).
-- Returns `{ onlinePlayers, roomCount, maxPlayersPerRoom, uptimeSeconds, version }`.
-- Landing page refreshes every 10 seconds; the game updates the current server count every 15 seconds when a URL is configured.
-- **Only connected multiplayer users count**. Bots, solo players, historical visitors, and page viewers do not count.
-- Figures are per single running Render instance and reset after restarts. On a sleeping/free instance, the counter may briefly be unavailable while Render wakes it up.
+- The **Available Rooms** input opens a live list (`GET /api/rooms`). Click a named room and the password dialog appears. Players must type the password created by the host before joining.
+- Host: enter a room name (3–16 valid characters) and a password (4–72 characters), then **Create Password Room**. Room passwords are hashed with a random salt using `scrypt` in server memory, not published in room list or snapshots.
+- Bad passwords are throttled per WebSocket connection; no accounts or persistent data. As with any short shared password, choose a hard-to-guess secret; for internet-facing security use additional IP throttling, persistent auth and audit controls.
+- Server address isn't displayed or requested during joining: only in the optional **Settings** panel. The 3D game always knows the Render URL when served or downloaded via Render.
+- Password-protected v2 rooms never permit passwordless v1 clients to join.
+- **Compatibility:** older unmodified 2D v1.0.0 and v1.1.0 clients may create/join separate **legacy, unprotected** room codes. These do **not** appear in the new protected-room browser. Older versions cannot access password-protected 3D rooms; legacy rooms should not be considered private.
+- Max 12 players per room / up to 50 active rooms. Counts represent connected multiplayer players, including old versions, not fake player counts or local bots.
 
 ## Controls
 
-- Keyboard: WASD or arrows move; mouse aim; click/Space shoot; Shift dash; P pause (solo).
-- Touch: left virtual stick moves; FIRE shoots with auto-aim; DASH evades.
-- **PS5 DualSense browser input**: left analog stick move; right stick aim; R2 shoot; Cross (X) or R1 dash; Options pause/resume in solo. The browser Gamepad API is used, and controller support depends on OS, browser, USB/Bluetooth pairing, and standard mapping.
-- Controller vibration, adaptive triggers, microphone, lightbar and speaker are **not promised** and are not implemented in this browser build. The browser must recognize the controller before game input works (press a button after connecting it).
+| Input | Action |
+| --- | --- |
+| WASD | Forward, backward, strafe |
+| Mouse (click arena to capture) | Look left and right; click/hold to shoot |
+| Shift | Dash |
+| P | Pause or resume offline solo |
+| PS5 DualSense left stick / right stick | Move / look |
+| PS5 DualSense R2 / Cross or R1 / Options | Shoot / dash / pause solo |
+| Touch | Left virtual joystick, swipe to turn, Fire and Dash |
+| Fullscreen button | Request fullscreen; browser may restrict local files or embedded viewers |
 
-## Publish as a real PS5 game?
+DualSense standard Gamepad API is supported where browser/OS expose the controller. Adaptive triggers, advanced haptics, speaker, microphone, lightbar and native console support are **not included** in this web edition.
 
-Not directly from an HTML file. A PS5 retail game requires PlayStation developer/partner approval, authorized tools and a native console build. Register at https://partners.playstation.net/ with basic information and a project plan. After approval and signing the publisher/developer agreement, follow Sony's technical documentation and certification/submission process. The practical route is to build a console edition in a PlayStation-supported native game engine (e.g., a compatible Unity/Unreal console project), then port or reimplement this HTML Canvas game and integrate console controls and network services. The existing Render backend may require adaptation; do not assume a browser WebSocket demo is console-compliant. Approval, publication and any devkit access are not guaranteed.
+## Local testing
 
-Official Sony explanation (April 7, 2026): https://sonyinteractive.com/en/news/blog/showing-your-game-to-playstation/
+Needs Node 20+. In the extracted project run `npm install` and `npm start`. Open `http://localhost:10000/` and play. For multiplayer, open two tabs. Host room `TEST-01` with password `test1234` in tab 1. In tab 2 click Available Rooms, select `TEST-01`, enter `test1234`, and join. An incorrect password is rejected by the server.
 
-## Test locally
+A file:/// HTML can be opened for offline play where permitted; internet multiplayer requires network access and a deployed Render service. Some embedded file viewers don't allow WebSockets, fullscreen, or gamepad access; opening in a proper browser generally helps, subject to system restrictions.
 
-Requires Node 20+. Run `npm install` then `npm start`. Open `http://localhost:10000/`. Open `/play` in two browser tabs, enter `http://localhost:10000` in both multiplayer URL boxes, choose the same room code, Connect. Check live stats at `/api/stats`.
+## PlayStation 5 publishing
 
-## Design & limitations
+You **cannot** publish this browser HTML directly as a PS5 game. To publish, apply to PlayStation Partners at https://partners.playstation.net/, satisfy Sony's requirements, obtain approved SDK/devkit access, port into a Sony-supported native engine (e.g. Unity or Unreal with console support), implement certification/networking/controller integration, and submit for review. Approval is not guaranteed.
 
-- Real-time 2D arena shooter, five solo bots, 12 max players/room, up to 50 active rooms, room-based matchmaking, leaderboard and respawn.
-- One Node.js instance, memory-only room state; game score is not persisted across server restarts.
-- No accounts or private rooms: room codes do NOT authenticate players. Do not use room codes as sensitive secrets.
-- Encrypted HTTPS/WSS between client and Render; browser extensions with broad permissions can still observe page and network information. No method on a webpage can guarantee otherwise.
-- No native PlayStation package or entitlement is included.
+## Privacy and security limits
 
-License: MIT.
+The game sends multiplayer gameplay input, display names and room passwords only to the configured Render server; the server doesn't log or return room passwords. Browser extensions with broad permissions can still inspect site content or traffic; ordinary websites cannot promise invisibility from installed extensions. TLS/WSS protects communication in transit but cannot hide it from software with privileges in the browser.
+
+## License
+
+MIT license for this project code. Older version archives contain the prior game releases from this project.
