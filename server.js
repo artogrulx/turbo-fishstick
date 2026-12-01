@@ -1,5 +1,5 @@
 'use strict';
-// RIDGELINE ARENA 2.0 — 3D clients + backward compatible 2D legacy rooms.
+// RIDGELINE ARENA 3.0 — 3D clients + backward compatible 2D legacy rooms.
 // Server-authoritative movement and shooting; private rooms require hashed passwords.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -27,6 +27,7 @@ function canPlace(world,solid,spot,builds,actors){const cx=spot.x+spot.w/2,cy=sp
 const CLASSIC={world:WORLD,obstacles:OBSTACLES,spawns:SPAWNS}, BIG=bigMap(OBSTACLES,SPAWNS);
 const ROOM_WALLS=240, PLAYER_WALLS=40, SHOT_DAMAGE=27;
 const rooms=new Map(), since=Date.now();
+const VERSION='3.0.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
@@ -47,7 +48,7 @@ function snapshot(room){broadcast(room,{type:'snapshot',status:room.status,hostI
 function leave(ws){if(!ws.player)return;const room=rooms.get(ws.room),p=ws.player;ws.player=null;ws.room=null;if(!room)return;room.players.delete(p.id);if(room.players.size===0){rooms.delete(room.code)}else{let abandoned=false;if(room.hostId===p.id){const others=[...room.players.values()],next=others.find(o=>o.lobbyAware)||others[0];room.hostId=next.id;room.hostName=next.name;abandoned=room.status==='lobby'&&!next.lobbyAware}broadcast(room,{type:'feed',text:p.name+' LEFT THE ARENA'});
  // Older clients have no Start button, so don't leave them waiting forever.
  if(abandoned)startMatch(room);else snapshot(room)}}
-function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.map.obstacles,build:room.building,version:'2.0.0',legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
+function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.map.obstacles,build:room.building,version:VERSION,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
 const publicWall=b=>({id:b.id,x:b.x,y:b.y,w:b.w,h:b.h,hp:b.hp});
 // Wall updates are sent directly, never skipped, so every player keeps the same walls.
 function flushWalls(room){if(!room.changed.size)return;const set=[],gone=[];for(const id of room.changed){const b=room.builds.get(id);if(b)set.push(publicWall(b));else gone.push(id)}room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',set,gone})}
@@ -79,7 +80,8 @@ function joinRoom(ws,data){
  if(ws.player)return send(ws,{type:'error',message:'Leave your current match first.'});
  const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  let room=rooms.get(code);
- const legacyRequest=data.clientVersion!=='2.0.0'&&data.password===undefined;
+ // 2.0.0 and newer clients use password rooms; only the 2D releases create legacy ones.
+ const legacyRequest=!['2.0.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
  if(!room&&legacyRequest&&code){
    if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'Room limit reached.'});
    room={code,status:'playing',building:false,map:CLASSIC,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
@@ -122,7 +124,7 @@ function origin(req){if(process.env.PUBLIC_URL){try{const u=new URL(process.env.
 function gameHtml(req){return html('game.html').replace(/__RIDGELINE_SERVER_URL__/g,origin(req).replace(/[<>&'"\\]/g,''))}
 function archivedHtml(req,v){
  const address=origin(req).replace(/[<>&'"\\]/g,'');
- if(v==='1.1.0')return html('versions/v1.1.0.html').replace(/__RIDGELINE_SERVER_URL__/g,address);
+ if(v==='2.0.0'||v==='1.1.0')return html('versions/v'+v+'.html').replace(/__RIDGELINE_SERVER_URL__/g,address);
  // Original 1.0.0 did not have an embedded-default variable: fill its optional URL field on load.
  const script='<script>document.addEventListener("DOMContentLoaded",()=>{const input=document.getElementById("serverUrl");if(input)input.value='+JSON.stringify(address)+'})<\/script>';
  return html('versions/v1.0.0.html').replace('</body>',script+'</body>');
@@ -135,12 +137,13 @@ const server=http.createServer((req,res)=>{
  if(req.method!=='GET')return reply(res,405,'Method not allowed');
  if(target==='/api/stats'||target==='/health'||target==='/api/rooms'){
   res.setHeader('Access-Control-Allow-Origin','*');
-  const data=target==='/api/rooms'?{ok:true,rooms:roomList(),version:'2.0.0'}:{ok:true,version:'2.0.0',onlinePlayers:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),roomCount:rooms.size,publicRoomCount:roomList().length,maxPlayersPerRoom:MAX_PLAYERS,uptimeSeconds:Math.round((now()-since)/1000)};
+  const data=target==='/api/rooms'?{ok:true,rooms:roomList(),version:VERSION}:{ok:true,version:VERSION,onlinePlayers:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),roomCount:rooms.size,publicRoomCount:roomList().length,maxPlayersPerRoom:MAX_PLAYERS,uptimeSeconds:Math.round((now()-since)/1000)};
   if(target==='/health'){data.players=data.onlinePlayers;data.rooms=data.roomCount}return reply(res,200,JSON.stringify(data),jsonType)
  }
  if(target==='/'||target==='/index.html')return reply(res,200,html('index.html'),'text/html; charset=utf-8');
  if(target==='/play'||target==='/game.html')return reply(res,200,gameHtml(req),'text/html; charset=utf-8');
- if(target==='/download')return reply(res,200,gameHtml(req),'text/html; charset=utf-8',{'Content-Disposition':'attachment; filename="ridgeline-arena-v2.0.0.html"'});
+ if(target==='/download')return reply(res,200,gameHtml(req),'text/html; charset=utf-8',{'Content-Disposition':'attachment; filename="ridgeline-arena-v'+VERSION+'.html"'});
+ if(target==='/versions/v2.0.0.html'||target==='/download/2.0.0')return reply(res,200,archivedHtml(req,'2.0.0'),'text/html; charset=utf-8',target.startsWith('/download')?{'Content-Disposition':'attachment; filename="ridgeline-arena-v2.0.0.html"'}:{});
  if(target==='/versions/v1.1.0.html'||target==='/download/1.1.0')return reply(res,200,archivedHtml(req,'1.1.0'),'text/html; charset=utf-8',target.startsWith('/download')?{'Content-Disposition':'attachment; filename="ridgeline-arena-v1.1.0.html"'}:{});
  if(target==='/versions/v1.0.0.html'||target==='/download/1.0.0')return reply(res,200,archivedHtml(req,'1.0.0'),'text/html; charset=utf-8',target.startsWith('/download')?{'Content-Disposition':'attachment; filename="neon-strike-v1.0.0.html"'}:{});
  if(target==='/favicon.ico')return reply(res,204,'');
@@ -170,4 +173,4 @@ let ticks=0,prev=now();const ticker=setInterval(()=>{const t=now(),dt=clamp((t-p
 const heartbeat=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive||(!ws.player&&now()-ws.joinedAt>60000)){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
 function graceful(){clearInterval(ticker);clearInterval(heartbeat);for(const ws of wss.clients)ws.close(1001,'Server restarting');server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),2000).unref()}
 process.on('SIGTERM',graceful);process.on('SIGINT',graceful);
-server.listen(PORT,'0.0.0.0',()=>console.log(`RIDGELINE ARENA v2.0.0 listening on ${PORT}`));
+server.listen(PORT,'0.0.0.0',()=>console.log(`RIDGELINE ARENA v${VERSION} listening on ${PORT}`));

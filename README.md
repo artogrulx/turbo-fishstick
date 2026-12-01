@@ -1,11 +1,12 @@
-# RIDGELINE ARENA v2.0.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.0.0 — 3D browser game + Render multiplayer
 
-A working **single-file 3D first-person shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 3-version archive.
+A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
 ## Files
 
 - `public/game.html`: the single playable 3D HTML file. Solo play works offline from a local file, provided the device/browser allows local HTML.
 - `public/index.html`: landing page, game information, accurate server-backed connected player count, older version listing, playable/downloadable 2D releases.
+- `public/versions/v2.0.0.html`: the first 3D release (classic map, no building), with the multiplayer fixes.
 - `public/versions/v1.1.0.html`: original RIDGELINE ARENA 2D game.
 - `public/versions/v1.0.0.html`: original NEON STRIKE 2D game.
 - `server.js`: Node HTTP server, REST room discovery, password-protected WebSocket rooms, authoritative movement/hit checking, and backward-compatible legacy rooms.
@@ -15,7 +16,7 @@ A working **single-file 3D first-person shooter** and a complete release website
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.0.0, 2.0.0, 1.1.0 and 1.0.0.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -25,8 +26,13 @@ A working **single-file 3D first-person shooter** and a complete release website
 
 - The game opens in a **lobby** showing your fighter, with name entry, **Play Solo** and **Multiplayer** buttons.
 - New password rooms open in a **waiting room**: guests press **Ready**, and the host presses **Start Match** (any time, even if not everyone is ready). Players who join later enter the running match directly.
-- Older v2.0.0 downloads have no waiting-room screen: rooms they create start immediately, and in newer rooms they wait until the host starts.
+- v2.0.0 has no waiting-room screen: rooms it creates start immediately.
 - Switch between **third-person** (default, over the shoulder) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
+
+## 3D / 2D selector
+
+- The buttons at the top of the game switch between the 3D game and the original 2D game (v1.1.0), both inside the same HTML file. Switching to 2D leaves any 3D match.
+- The 2D game inside `public/game.html` is a base64 copy of `public/versions/v1.1.0.html`. If that file changes, update the copy too.
 
 ## Building and the big map
 
@@ -42,7 +48,7 @@ A working **single-file 3D first-person shooter** and a complete release website
 - Host: enter a room name (3–16 valid characters) and a password (4–72 characters), then **Create Password Room**. Room passwords are hashed with a random salt using `scrypt` in server memory, not published in room list or snapshots.
 - Bad passwords are throttled per WebSocket connection; no accounts or persistent data. As with any short shared password, choose a hard-to-guess secret; for internet-facing security use additional IP throttling, persistent auth and audit controls.
 - Server address isn't displayed or requested during joining: only in the optional **Settings** panel. The 3D game always knows the Render URL when served or downloaded via Render.
-- Password-protected v2 rooms never permit passwordless v1 clients to join.
+- Password-protected 3D rooms never permit passwordless v1 clients to join.
 - **Compatibility:** older unmodified 2D v1.0.0 and v1.1.0 clients may create/join separate **legacy, unprotected** room codes. These do **not** appear in the new protected-room browser. Older versions cannot access password-protected 3D rooms; legacy rooms should not be considered private.
 - Max 12 players per room / up to 50 active rooms. Counts represent connected multiplayer players, including old versions, not fake player counts or local bots.
 
