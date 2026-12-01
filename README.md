@@ -26,7 +26,7 @@ A working **single-file 3D first-person shooter** and a complete release website
 - The game opens in a **lobby** showing your fighter, with name entry, **Play Solo** and **Multiplayer** buttons.
 - New password rooms open in a **waiting room**: guests press **Ready**, and the host presses **Start Match** (any time, even if not everyone is ready). Players who join later enter the running match directly.
 - Older v2.0.0 downloads have no waiting-room screen: rooms they create start immediately, and in newer rooms they wait until the host starts.
-- Switch between **third-person** (default) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
+- Switch between **third-person** (default, over the shoulder) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
 
 ## Multiplayer room controls
 
