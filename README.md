@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.0.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.1.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -16,7 +16,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.0.0, 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.1.0, 2.0.0, 1.1.0 and 1.0.0.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -39,8 +39,10 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 - New rooms and solo training use a map about four times the classic size (3600×2400). Solo has nine bots.
 - Press **Q** (DualSense **Circle**, or the **Build** button) for build mode, then shoot to place a wall on the grid in front of you. A blue preview shows the spot; red means it can't go there.
 - Walls block movement and bullets and break after four hits. Each costs 10 materials. You start with 100, regain 5 per second up to 200, and get 30 per elimination.
-- Walls only: the game has no height or jumping, so there are no ramps, floors or roofs.
-- Rooms made by older game versions keep the classic map without building. Older versions can't join rooms that have building.
+- Press **E** for a ramp (DualSense **L1** swaps wall and ramp; the Build button steps through gun, wall and ramp). Walk up it; face up a ramp you're standing on to continue it one level higher (three levels at most). Pieces above the ground need something to rest on, and stay put if that is destroyed.
+- Press **Space** (Cross, or **Jump**) to jump. Look up and down with the mouse, right stick or a swipe to aim at other heights. A jump from ramp height reaches the map's rooftops.
+- There are no floor or roof pieces.
+- Rooms made by older game versions keep that version's rules (2.0.0: classic map without building; 3.0.0: walls without ramps or jumping). Older versions can't join rooms with ramps and jumping.
 
 ## Multiplayer room controls
 
@@ -57,15 +59,17 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 | Input | Action |
 | --- | --- |
 | WASD | Forward, backward, strafe |
-| Mouse (click arena to capture) | Look left and right; click/hold to shoot |
+| Mouse (click arena to capture) | Look around and aim up or down; click/hold to shoot |
 | Shift | Dash |
 | P | Pause or resume offline solo |
 | V | Switch between third-person and first-person view |
-| Q or B | Build mode on/off; click to place walls |
+| Space | Jump |
+| Q or B | Wall build mode on/off; click to place |
+| E | Ramp build mode on/off; click to place |
 | PS5 DualSense left stick / right stick | Move / look |
-| PS5 DualSense R2 / Cross or R1 / Options | Shoot / dash / pause solo |
+| PS5 DualSense R2 / Cross / R1 / Options | Shoot or build / jump / dash / pause solo |
 | PS5 DualSense Triangle | Switch view |
-| Touch | Left virtual joystick, swipe to turn, Fire and Dash |
+| Touch | Left virtual joystick, swipe to look and aim, Fire, Jump, Dash and Build |
 | Fullscreen button | Request fullscreen; browser may restrict local files or embedded viewers |
 
 DualSense standard Gamepad API is supported where browser/OS expose the controller. Adaptive triggers, advanced haptics, speaker, microphone, lightbar and native console support are **not included** in this web edition.

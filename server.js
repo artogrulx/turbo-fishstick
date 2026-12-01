@@ -1,5 +1,5 @@
 'use strict';
-// RIDGELINE ARENA 3.0 — 3D clients + backward compatible 2D legacy rooms.
+// RIDGELINE ARENA 3.1 — 3D clients + backward compatible 2D legacy rooms.
 // Server-authoritative movement and shooting; private rooms require hashed passwords.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -17,17 +17,59 @@ const OBSTACLES = [
 const SPAWNS=[[110,130],[1690,980],[1650,130],[125,955],[910,345],[895,1020],[200,500],[1630,550],[580,560],[1110,570]];
 const MAX_PLAYERS=12, MAX_ROOMS=50, RADIUS=19, SPEED=265, SHOT_SPEED=760;
 const INPUT_TIMEOUT=500; // ms; clients send input about every 50 ms
-// Building and big-map rules. The server and the game keep identical copies.
+// Building, height and big-map rules. The server and the game keep identical copies.
 const CELL=120,WALL_T=12,WALL_COST=10,MATS_START=100,MATS_MAX=200,MATS_REGEN=5;
+// Heights: a fighter is BODY tall, walls and ramps rise one LEVEL, map buildings are SOLID tall.
+const BODY=104,MUZZLE=58,LEVEL=130,SOLID=145,EDGE=176,STEP=34,GRAVITY=900,JUMP_SPEED=390,MAX_BASE=LEVEL*2;
 // The big map is the classic arena mirrored into four quarters, with a few landmarks between them.
 function bigMap(blocks,points){const out={world:{w:3600,h:2400},obstacles:[],spawns:[]};for(const[qx,qy,fx,fy]of[[0,0,false,false],[1800,0,true,false],[0,1300,false,true],[1800,1300,true,true]]){for(const o of blocks)out.obstacles.push({x:qx+(fx?1800-o.x-o.w:o.x),y:qy+(fy?1100-o.y-o.h:o.y),w:o.w,h:o.h});for(const[x,y]of points)out.spawns.push([qx+(fx?1800-x:x),qy+(fy?1100-y:y)])}out.obstacles.push({x:1720,y:1120,w:160,h:160},{x:560,y:1170,w:260,h:60},{x:2780,y:1170,w:260,h:60});return out}
-// A wall goes on the next grid line in the direction you face.
-function buildSpot(x,y,angle){const dx=Math.cos(angle),dy=Math.sin(angle),upright=Math.abs(dx)>=Math.abs(dy),along=upright?x:y,sign=(upright?dx:dy)>0?1:-1;let line=sign>0?Math.floor(along/CELL)+1:Math.ceil(along/CELL)-1;if(Math.abs(line*CELL-along)<30)line+=sign;const cell=Math.floor((upright?y:x)/CELL)*CELL,at=line*CELL-WALL_T/2,s=upright?{x:at,y:cell,w:WALL_T,h:CELL}:{x:cell,y:at,w:CELL,h:WALL_T};s.id=s.x+','+s.y+','+s.w;return s}
-function canPlace(world,solid,spot,builds,actors){const cx=spot.x+spot.w/2,cy=spot.y+spot.h/2;return cx>0&&cy>0&&cx<world.w&&cy<world.h&&!builds.some(b=>b.id===spot.id)&&!solid.some(o=>cx>o.x&&cx<o.x+o.w&&cy>o.y&&cy<o.y+o.h)&&!actors.some(a=>(a.x-Math.max(spot.x,Math.min(a.x,spot.x+spot.w)))**2+(a.y-Math.max(spot.y,Math.min(a.y,spot.y+spot.h)))**2<19*19)}
+const baseOf=o=>o.z||0;
+// Surface height of a piece above a point. Ramps climb towards dir: 0 +x, 1 +y, 2 -x, 3 -y.
+function topAt(o,x,y){if(o.kind==='ramp'){const u=o.dir%2?(y-o.y)/o.h:(x-o.x)/o.w,p=Math.max(0,Math.min(1,o.dir>1?1-u:u));return o.z+p*LEVEL}return o.kind==='wall'?o.z+LEVEL:o.edge?EDGE:SOLID}
+function gapTo(o,x,y){return Math.hypot(x-Math.max(o.x,Math.min(x,o.x+o.w)),y-Math.max(o.y,Math.min(y,o.y+o.h)))}
+function surfaceNear(o,x,y){return topAt(o,Math.max(o.x,Math.min(x,o.x+o.w)),Math.max(o.y,Math.min(y,o.y+o.h)))}
+// Would a body of radius r, feet at height z, run into this piece?
+function bumps(o,x,y,z,r){return gapTo(o,x,y)<r&&surfaceNear(o,x,y)>z+STEP&&baseOf(o)<z+BODY}
+// The highest thing to stand on that is no more than a step above the feet.
+function floorUnder(pieces,x,y,z,r){let floor=0;for(const o of pieces){if(gapTo(o,x,y)>=r-2)continue;const top=surfaceNear(o,x,y);if(top<=z+STEP&&top>floor)floor=top}return floor}
+// Moves a body in short steps: pieces block it, small rises are climbed and gravity pulls it down. Returns true on the ground.
+function moveBody(body,vx,vy,dt,pieces,world,r,jump){const steps=Math.max(1,Math.ceil(Math.max(Math.hypot(vx,vy),Math.abs(body.vz),JUMP_SPEED)*dt/8)),t=dt/steps;
+ let grounded=body.vz<=0&&body.z<=floorUnder(pieces,body.x,body.y,body.z,r)+.5;if(jump&&grounded){body.vz=JUMP_SPEED;grounded=false}
+ // Something already overlapping can always be moved away from, so nobody gets stuck.
+ const free=(x,y)=>x>=r&&y>=r&&x<=world.w-r&&y<=world.h-r&&!pieces.some(o=>bumps(o,x,y,body.z,r)&&!(gapTo(o,x,y)>gapTo(o,body.x,body.y)));
+ for(let n=0;n<steps;n++){const x=body.x+vx*t;if(free(x,body.y))body.x=x;const y=body.y+vy*t;if(free(body.x,y))body.y=y;
+  const floor=floorUnder(pieces,body.x,body.y,body.z,r);
+  if(grounded&&body.z-floor<=STEP){body.z=floor;body.vz=0;continue}
+  grounded=false;body.vz-=GRAVITY*t;let z=body.z+body.vz*t;
+  if(body.vz>0)for(const o of pieces){const base=baseOf(o);if(base>=body.z+BODY-1&&base<z+BODY&&gapTo(o,body.x,body.y)<r-2){z=base-BODY;body.vz=0}}
+  if(body.vz<=0&&z<=floor){z=floor;body.vz=0;grounded=true}body.z=z}
+ return grounded}
+// Where a line crosses a piece's footprint, as distances along it.
+function rectSpan(x,y,dx,dy,o){const ix=1/(Math.abs(dx)<1e-9?1e-9:dx),iy=1/(Math.abs(dy)<1e-9?1e-9:dy),a=(o.x-x)*ix,b=(o.x+o.w-x)*ix,c=(o.y-y)*iy,d=(o.y+o.h-y)*iy,t0=Math.max(Math.min(a,b),Math.min(c,d)),t1=Math.min(Math.max(a,b),Math.max(c,d));return t1<0||t0>t1?null:[t0,t1]}
+// The first piece hit by a line from (x,y,z) heading along angle and rising slope per unit travelled.
+function rayHit(pieces,x,y,z,angle,slope,max){const dx=Math.cos(angle),dy=Math.sin(angle);let dist=max,piece=null;
+ for(const o of pieces){const span=rectSpan(x,y,dx,dy,o);if(!span)continue;let lo=Math.max(0,span[0]),hi=Math.min(span[1],dist);if(lo>=hi)continue;
+  // Both limits change evenly across the footprint: below the surface and above the base.
+  const keep=(v0,v1)=>{if(v0>0&&v1>0){hi=lo-1;return}const cut=lo+(hi-lo)*v0/(v0-v1);if(v0>0)lo=cut;else if(v1>0)hi=cut};
+  keep(z+slope*lo-topAt(o,x+dx*lo,y+dy*lo),z+slope*hi-topAt(o,x+dx*hi,y+dy*hi));if(lo>hi)continue;keep(baseOf(o)-z-slope*lo,baseOf(o)-z-slope*hi);if(lo>hi)continue;
+  if(lo<dist){dist=lo;piece=o}}
+ return{dist,piece}}
+// Where a new piece goes: walls on the next grid line ahead, ramps in the next square ahead, on the level you stand on.
+function buildSpot(x,y,z,angle,kind,builds){const dx=Math.cos(angle),dy=Math.sin(angle),upright=Math.abs(dx)>=Math.abs(dy),sign=(upright?dx:dy)>0?1:-1,dir=upright?(sign>0?0:2):(sign>0?1:3),along=upright?x:y;
+ // Standing on a ramp and facing up it, the next piece starts where that ramp ends.
+ const under=builds.find(b=>b.kind==='ramp'&&b.dir===dir&&gapTo(b,x,y)===0&&Math.abs(topAt(b,x,y)-z)<STEP),base=under?under.z+LEVEL:Math.max(0,Math.floor((z+30)/LEVEL)*LEVEL);
+ let s;if(kind==='ramp'){const cx=Math.floor(x/CELL)+(upright?sign:0),cy=Math.floor(y/CELL)+(upright?0:sign);s={kind:'ramp',dir,x:cx*CELL,y:cy*CELL,w:CELL,h:CELL,z:base}}
+ else{let line=sign>0?Math.floor(along/CELL)+1:Math.ceil(along/CELL)-1;if(Math.abs(line*CELL-along)<30)line+=sign;const cell=Math.floor((upright?y:x)/CELL)*CELL,at=line*CELL-WALL_T/2;s=upright?{kind:'wall',x:at,y:cell,w:WALL_T,h:CELL,z:base}:{kind:'wall',x:cell,y:at,w:CELL,h:WALL_T,z:base}}
+ s.id=s.kind+':'+s.x+','+s.y+','+s.w+','+s.z;return s}
+// A piece must be in the arena, not already there, clear of fighters, and resting on the ground or on something.
+function canPlace(world,solid,spot,builds,actors){const cx=spot.x+spot.w/2,cy=spot.y+spot.h/2,base=spot.z;
+ const touching=o=>o.x<=spot.x+spot.w+8&&o.x+o.w>=spot.x-8&&o.y<=spot.y+spot.h+8&&o.y+o.h>=spot.y-8;
+ return cx>0&&cy>0&&cx<world.w&&cy<world.h&&base<=MAX_BASE&&!builds.some(b=>b.id===spot.id)&&!(base<SOLID-STEP&&solid.some(o=>cx>o.x&&cx<o.x+o.w&&cy>o.y&&cy<o.y+o.h))
+  &&(base===0||solid.some(o=>touching(o)&&SOLID>=base-1)||builds.some(b=>b.z<base&&b.z+LEVEL>=base-1&&touching(b)))&&!actors.some(a=>bumps(spot,a.x,a.y,a.z||0,19))}
 const CLASSIC={world:WORLD,obstacles:OBSTACLES,spawns:SPAWNS}, BIG=bigMap(OBSTACLES,SPAWNS);
 const ROOM_WALLS=240, PLAYER_WALLS=40, SHOT_DAMAGE=27;
 const rooms=new Map(), since=Date.now();
-const VERSION='3.0.0';
+const VERSION='3.1.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
@@ -35,31 +77,30 @@ function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.string
 function textOf(v){return typeof v==='string'?v:''}
 function nameOf(v){return textOf(v).replace(/[\x00-\x1f<>]/g,'').trim().slice(0,16)||'RANGER'}
 function codeOf(v){return textOf(v).trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,16)}
-function rectHit(x,y,r,o){let px=clamp(x,o.x,o.x+o.w),py=clamp(y,o.y,o.y+o.h);return(x-px)**2+(y-py)**2<r*r}
-function wallAt(room,x,y,r){for(const b of room.builds.values())if(rectHit(x,y,r,b))return b}
-function blocked(room,x,y,r=RADIUS){const{world,obstacles}=room.map;return x<r||y<r||x>world.w-r||y>world.h-r||obstacles.some(o=>rectHit(x,y,r,o))||!!wallAt(room,x,y,r)}
-function spawn(room){for(let i=0;i<60;i++){const{world,spawns}=room.map,s=spawns[Math.floor(Math.random()*spawns.length)];let x=clamp(s[0]+(Math.random()-.5)*130,RADIUS,world.w-RADIUS),y=clamp(s[1]+(Math.random()-.5)*130,RADIUS,world.h-RADIUS);if(!blocked(room,x,y)&&![...room.players.values()].some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<90))return{x,y}}return{x:110,y:130}}
-function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,inputAt:0,ready:false,lobbyAware:false,mats:MATS_START,buildAt:0,ws}}
-function publicPlayer(p){return{id:p.id,name:p.name,x:Math.round(p.x),y:Math.round(p.y),angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv,ready:p.ready,mats:Math.floor(p.mats)}}
-function publicRoom(room){return{code:room.code,host:room.hostName,players:room.players.size,maxPlayers:MAX_PLAYERS,locked:!room.legacy,legacy:room.legacy,status:room.status,build:room.building,createdAt:room.born}}
+// Everything solid in a room: the map's buildings plus whatever players have built.
+function refreshSolid(room){room.solid=room.map.obstacles.concat([...room.builds.values()])}
+function spawn(room){for(let i=0;i<60;i++){const{world,spawns}=room.map,s=spawns[Math.floor(Math.random()*spawns.length)];let x=clamp(s[0]+(Math.random()-.5)*130,RADIUS,world.w-RADIUS),y=clamp(s[1]+(Math.random()-.5)*130,RADIUS,world.h-RADIUS);if(!room.solid.some(o=>bumps(o,x,y,0,RADIUS))&&![...room.players.values()].some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<90))return{x,y}}return{x:110,y:130}}
+function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,z:0,vz:0,jump:false,slope:0,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,inputAt:0,ready:false,lobbyAware:false,mats:MATS_START,buildAt:0,ws}}
+function publicPlayer(p){return{id:p.id,name:p.name,x:Math.round(p.x),y:Math.round(p.y),z:Math.round(p.z),air:p.vz!==0,angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv,ready:p.ready,mats:Math.floor(p.mats)}}
+function publicRoom(room){return{code:room.code,host:room.hostName,players:room.players.size,maxPlayers:MAX_PLAYERS,locked:!room.legacy,legacy:room.legacy,status:room.status,build:room.building,jump:room.heights,createdAt:room.born}}
 function roomList(){return[...rooms.values()].filter(r=>!r.legacy).map(publicRoom).sort((a,b)=>b.players-a.players||a.code.localeCompare(b.code))}
 function broadcast(room,data){const payload=JSON.stringify(data);for(const p of room.players.values())if(p.ws.readyState===WebSocket.OPEN&&p.ws.bufferedAmount<65536)try{p.ws.send(payload)}catch{}}
-function snapshot(room){broadcast(room,{type:'snapshot',status:room.status,hostId:room.hostId,elapsed:(now()-room.born)/1000,players:[...room.players.values()].map(publicPlayer),bullets:room.bullets.map(b=>({x:Math.round(b.x),y:Math.round(b.y),owner:b.owner}))})}
+function snapshot(room){broadcast(room,{type:'snapshot',status:room.status,hostId:room.hostId,elapsed:(now()-room.born)/1000,players:[...room.players.values()].map(publicPlayer),bullets:room.bullets.map(b=>({x:Math.round(b.x),y:Math.round(b.y),z:Math.round(b.z),owner:b.owner}))})}
 function leave(ws){if(!ws.player)return;const room=rooms.get(ws.room),p=ws.player;ws.player=null;ws.room=null;if(!room)return;room.players.delete(p.id);if(room.players.size===0){rooms.delete(room.code)}else{let abandoned=false;if(room.hostId===p.id){const others=[...room.players.values()],next=others.find(o=>o.lobbyAware)||others[0];room.hostId=next.id;room.hostName=next.name;abandoned=room.status==='lobby'&&!next.lobbyAware}broadcast(room,{type:'feed',text:p.name+' LEFT THE ARENA'});
  // Older clients have no Start button, so don't leave them waiting forever.
  if(abandoned)startMatch(room);else snapshot(room)}}
-function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.map.obstacles,build:room.building,version:VERSION,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
-const publicWall=b=>({id:b.id,x:b.x,y:b.y,w:b.w,h:b.h,hp:b.hp});
+function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.map.obstacles,build:room.building,jump:room.heights,version:VERSION,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
+const publicWall=b=>({id:b.id,kind:b.kind,dir:b.dir,x:b.x,y:b.y,z:b.z,w:b.w,h:b.h,hp:b.hp});
 // Wall updates are sent directly, never skipped, so every player keeps the same walls.
 function flushWalls(room){if(!room.changed.size)return;const set=[],gone=[];for(const id of room.changed){const b=room.builds.get(id);if(b)set.push(publicWall(b));else gone.push(id)}room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',set,gone})}
-function removeWall(room,id){room.builds.delete(id);room.changed.add(id)}
+function removeWall(room,id){room.builds.delete(id);room.changed.add(id);refreshSolid(room)}
 function damageWall(room,wall){wall.hp-=SHOT_DAMAGE;if(wall.hp<=0)removeWall(room,wall.id);else room.changed.add(wall.id)}
 function build(ws,data){const p=ws.player,room=p&&rooms.get(ws.room),at=now();if(!room||!room.building||room.status!=='playing'||!p.alive||at<p.buildAt||!Number.isFinite(data.angle))return;p.buildAt=at+150;
- const spot=buildSpot(p.x,p.y,data.angle),walls=[...room.builds.values()];
- if(p.mats<WALL_COST||!canPlace(room.map.world,room.map.obstacles,spot,walls,[...room.players.values()].filter(o=>o.alive)))return;
- const own=walls.filter(b=>b.owner===p.id);if(own.length>=PLAYER_WALLS)removeWall(room,own[0].id);else if(walls.length>=ROOM_WALLS)removeWall(room,walls[0].id);
- p.mats-=WALL_COST;room.builds.set(spot.id,{...spot,hp:100,owner:p.id});room.changed.add(spot.id)}
-function startMatch(room){room.status='playing';room.bullets=[];room.builds.clear();room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',all:[]});for(const p of room.players.values()){const s=spawn(room);Object.assign(p,{x:s.x,y:s.y,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,ready:false,mats:MATS_START,buildAt:0})}broadcast(room,{type:'feed',text:'MATCH STARTED'});snapshot(room)}
+ const pieces=[...room.builds.values()],kind=data.piece==='ramp'&&room.heights?'ramp':'wall',spot=buildSpot(p.x,p.y,p.z,data.angle,kind,pieces);
+ if(p.mats<WALL_COST||!canPlace(room.map.world,room.map.obstacles,spot,pieces,[...room.players.values()].filter(o=>o.alive)))return;
+ const own=pieces.filter(b=>b.owner===p.id);if(own.length>=PLAYER_WALLS)removeWall(room,own[0].id);else if(pieces.length>=ROOM_WALLS)removeWall(room,pieces[0].id);
+ p.mats-=WALL_COST;room.builds.set(spot.id,{...spot,hp:100,owner:p.id});room.changed.add(spot.id);refreshSolid(room)}
+function startMatch(room){room.status='playing';room.bullets=[];room.builds.clear();room.changed.clear();refreshSolid(room);for(const p of room.players.values())send(p.ws,{type:'builds',all:[]});for(const p of room.players.values()){const s=spawn(room);Object.assign(p,{x:s.x,y:s.y,z:0,vz:0,jump:false,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,ready:false,mats:MATS_START,buildAt:0})}broadcast(room,{type:'feed',text:'MATCH STARTED'});snapshot(room)}
 function ready(ws,data){const p=ws.player,room=p&&rooms.get(ws.room);if(!room||room.status!=='lobby'||!ws.bucket.consume())return;p.ready=data.ready===true;snapshot(room)}
 function start(ws){const p=ws.player,room=p&&rooms.get(ws.room);if(!room||room.status!=='lobby')return;if(room.hostId!==p.id)return send(ws,{type:'error',message:'Only the host can start the match.'});startMatch(room)}
 function createRoom(ws,data){
@@ -73,18 +114,18 @@ function createRoom(ws,data){
  const salt=randomBytes(16),hash=scryptSync(password,salt,32);
  // Only clients that can show a waiting room ask for one.
  const status=data.lobby===true?'lobby':'playing';
- const building=data.build===true;
- const room={code,salt,hash,status,building,map:building?BIG:CLASSIC,builds:new Map(),changed:new Set(),legacy:false,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);enter(ws,room,name,data.lobby===true);
+ const building=data.build===true,heights=building&&data.jump===true;
+ const room={code,salt,hash,status,building,heights,map:building?BIG:CLASSIC,solid:(building?BIG:CLASSIC).obstacles,builds:new Map(),changed:new Set(),legacy:false,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);enter(ws,room,name,data.lobby===true);
 }
 function joinRoom(ws,data){
  if(ws.player)return send(ws,{type:'error',message:'Leave your current match first.'});
  const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  let room=rooms.get(code);
  // 2.0.0 and newer clients use password rooms; only the 2D releases create legacy ones.
- const legacyRequest=!['2.0.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
+ const legacyRequest=!['2.0.0','3.0.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
  if(!room&&legacyRequest&&code){
    if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'Room limit reached.'});
-   room={code,status:'playing',building:false,map:CLASSIC,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
+   room={code,status:'playing',building:false,heights:false,map:CLASSIC,solid:OBSTACLES,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
  }
  if(!room)return send(ws,{type:'error',message:'Room not found. Open the room list to choose one.'});
  if(room.players.size>=MAX_PLAYERS)return send(ws,{type:'error',message:'Room full. Choose another room.'});
@@ -94,26 +135,27 @@ function joinRoom(ws,data){
   const attempt=scryptSync(password,room.salt,32);
   if(!timingSafeEqual(room.hash,attempt)){ws.badPasswords++;return send(ws,{type:'error',message:'Incorrect room password.'})}
  }
+ if(room.heights&&data.jump!==true)return send(ws,{type:'error',message:'This room has ramps and jumping. Reload or download the latest game to join.'});
  if(room.building&&data.build!==true)return send(ws,{type:'error',message:'This room has building. Reload or download the latest game to join.'});
  enter(ws,room,name,data.lobby===true);
 }
-function input(ws,data){const p=ws.player;if(!p||!p.alive||rooms.get(ws.room)?.status==='lobby'||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.dash=p.dash||data.dash===true;p.inputAt=now()}
+function input(ws,data){const p=ws.player;if(!p||!p.alive||rooms.get(ws.room)?.status==='lobby'||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.dash=p.dash||data.dash===true;p.jump=p.jump||data.jump===true;p.slope=Number.isFinite(data.slope)&&rooms.get(ws.room).heights?clamp(data.slope,-1,1):0;p.inputAt=now()}
 // Bullets move in short steps so they can't skip through a thin wall. Returns true when the bullet is used up.
-function flyBullet(room,b,distance,at){const steps=Math.ceil(distance/6),sx=b.vx/SHOT_SPEED*distance/steps,sy=b.vy/SHOT_SPEED*distance/steps;
- for(let n=0;n<steps;n++){b.x+=sx;b.y+=sy;const wall=wallAt(room,b.x,b.y,4);if(wall){damageWall(room,wall);return true}if(blocked(room,b.x,b.y,4))return true;
-  let victim;for(const p of room.players.values()){if(p.id!==b.owner&&p.alive&&at>p.inv&&Math.hypot(p.x-b.x,p.y-b.y)<RADIUS+5){victim=p;break}}
+function flyBullet(room,b,distance,at){const steps=Math.ceil(distance/6),sx=b.vx/SHOT_SPEED*distance/steps,sy=b.vy/SHOT_SPEED*distance/steps,sz=b.vz/SHOT_SPEED*distance/steps,{world}=room.map;
+ for(let n=0;n<steps;n++){b.x+=sx;b.y+=sy;b.z+=sz;if(b.z<0||b.x<4||b.y<4||b.x>world.w-4||b.y>world.h-4)return true;
+  const piece=room.solid.find(o=>gapTo(o,b.x,b.y)<4&&b.z>=baseOf(o)-3&&b.z<=surfaceNear(o,b.x,b.y)+3);if(piece){if(piece.hp!==undefined)damageWall(room,piece);return true}
+  let victim;for(const p of room.players.values()){if(p.id!==b.owner&&p.alive&&at>p.inv&&Math.hypot(p.x-b.x,p.y-b.y)<RADIUS+5&&b.z>=p.z-4&&b.z<=p.z+BODY){victim=p;break}}
   if(victim){victim.hp=Math.max(0,victim.hp-SHOT_DAMAGE);if(victim.hp===0){victim.alive=false;victim.respawn=at+1800;victim.d++;const killer=room.players.get(b.owner);if(killer){killer.k++;killer.mats=Math.min(MATS_MAX,killer.mats+30)}broadcast(room,{type:'feed',text:(killer?killer.name:'UNKNOWN')+' ELIMINATED '+victim.name})}return true}}
  return false}
 function tickRoom(room,dt,at){
  for(const p of room.players.values()){
-  if(!p.alive){if(at>=p.respawn){const s=spawn(room);p.x=s.x;p.y=s.y;p.hp=100;p.alive=true;p.inv=at+1300;p.fire=false;p.dash=false}continue}
+  if(!p.alive){if(at>=p.respawn){const s=spawn(room);p.x=s.x;p.y=s.y;p.z=0;p.vz=0;p.hp=100;p.alive=true;p.inv=at+1300;p.fire=false;p.dash=false;p.jump=false}continue}
   p.mats=Math.min(MATS_MAX,p.mats+MATS_REGEN*dt);
   // A hidden tab or locked phone stops sending: don't keep applying its last input.
-  if(at-p.inputAt>INPUT_TIMEOUT){p.dx=0;p.dy=0;p.fire=false;p.dash=false}
+  if(at-p.inputAt>INPUT_TIMEOUT){p.dx=0;p.dy=0;p.fire=false;p.dash=false;p.jump=false}
   if(p.dash&&at>=p.dashAt&&Math.hypot(p.dx,p.dy)>.1){p.dashAt=at+3000;p.dashUntil=at+135}p.dash=false;
-  const speed=at<p.dashUntil?760:SPEED,steps=Math.ceil(speed*dt/8),dx=p.dx*speed*dt/steps,dy=p.dy*speed*dt/steps;
-  for(let n=0;n<steps;n++){if(!blocked(room,p.x+dx,p.y))p.x+=dx;if(!blocked(room,p.x,p.y+dy))p.y+=dy}
-  if(p.fire&&at>=p.shotAt){p.shotAt=at+165;const b={x:p.x,y:p.y,vx:Math.cos(p.angle)*SHOT_SPEED,vy:Math.sin(p.angle)*SHOT_SPEED,owner:p.id,ttl:.95};if(!flyBullet(room,b,29,at))room.bullets.push(b)}
+  const speed=at<p.dashUntil?760:SPEED;moveBody(p,p.dx*speed,p.dy*speed,dt,room.solid,room.map.world,RADIUS,room.heights&&p.jump);p.jump=false;
+  if(p.fire&&at>=p.shotAt){p.shotAt=at+165;const b={x:p.x,y:p.y,z:p.z+MUZZLE,vx:Math.cos(p.angle)*SHOT_SPEED,vy:Math.sin(p.angle)*SHOT_SPEED,vz:p.slope*SHOT_SPEED,owner:p.id,ttl:.95};if(!flyBullet(room,b,29,at))room.bullets.push(b)}
  }
  for(let i=room.bullets.length-1;i>=0;i--){const b=room.bullets[i];b.ttl-=dt;if(b.ttl<=0||flyBullet(room,b,SHOT_SPEED*dt,at))room.bullets.splice(i,1)}
  if(room.bullets.length>550)room.bullets.splice(0,room.bullets.length-550)
@@ -169,7 +211,7 @@ wss.on('connection',ws=>{
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
 });
-let ticks=0,prev=now();const ticker=setInterval(()=>{const t=now(),dt=clamp((t-prev)/1000,.001,.06);prev=t;ticks++;for(const r of rooms.values()){if(r.status!=='lobby'){tickRoom(r,dt,t);flushWalls(r)}if(ticks%2===0)snapshot(r)}if(ticks>1e9)ticks=0},1000/30);
+let ticks=0,prev=now();const ticker=setInterval(()=>{const t=now(),dt=clamp((t-prev)/1000,.001,.06);prev=t;ticks++;for(const r of rooms.values()){if(r.status!=='lobby'){tickRoom(r,dt,t);flushWalls(r)}if(r.heights||ticks%2===0)snapshot(r)}if(ticks>1e9)ticks=0},1000/30);
 const heartbeat=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive||(!ws.player&&now()-ws.joinedAt>60000)){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
 function graceful(){clearInterval(ticker);clearInterval(heartbeat);for(const ws of wss.clients)ws.close(1001,'Server restarting');server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),2000).unref()}
 process.on('SIGTERM',graceful);process.on('SIGINT',graceful);
