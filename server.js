@@ -28,14 +28,19 @@ function codeOf(v){return textOf(v).trim().toUpperCase().replace(/[^A-Z0-9_-]/g,
 function rectHit(x,y,r,o){let px=clamp(x,o.x,o.x+o.w),py=clamp(y,o.y,o.y+o.h);return(x-px)**2+(y-py)**2<r*r}
 function blocked(x,y,r=RADIUS){return x<r||y<r||x>WORLD.w-r||y>WORLD.h-r||OBSTACLES.some(o=>rectHit(x,y,r,o))}
 function spawn(room){for(let i=0;i<60;i++){const s=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];let x=clamp(s[0]+(Math.random()-.5)*130,RADIUS,WORLD.w-RADIUS),y=clamp(s[1]+(Math.random()-.5)*130,RADIUS,WORLD.h-RADIUS);if(!blocked(x,y)&&![...room.players.values()].some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<90))return{x,y}}return{x:110,y:130}}
-function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,inputAt:0,ws}}
-function publicPlayer(p){return{id:p.id,name:p.name,x:Math.round(p.x),y:Math.round(p.y),angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv}}
-function publicRoom(room){return{code:room.code,host:room.hostName,players:room.players.size,maxPlayers:MAX_PLAYERS,locked:!room.legacy,legacy:room.legacy,createdAt:room.born}}
+function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,inputAt:0,ready:false,lobbyAware:false,ws}}
+function publicPlayer(p){return{id:p.id,name:p.name,x:Math.round(p.x),y:Math.round(p.y),angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv,ready:p.ready}}
+function publicRoom(room){return{code:room.code,host:room.hostName,players:room.players.size,maxPlayers:MAX_PLAYERS,locked:!room.legacy,legacy:room.legacy,status:room.status,createdAt:room.born}}
 function roomList(){return[...rooms.values()].filter(r=>!r.legacy).map(publicRoom).sort((a,b)=>b.players-a.players||a.code.localeCompare(b.code))}
 function broadcast(room,data){const payload=JSON.stringify(data);for(const p of room.players.values())if(p.ws.readyState===WebSocket.OPEN&&p.ws.bufferedAmount<65536)try{p.ws.send(payload)}catch{}}
-function snapshot(room){broadcast(room,{type:'snapshot',elapsed:(now()-room.born)/1000,players:[...room.players.values()].map(publicPlayer),bullets:room.bullets.map(b=>({x:Math.round(b.x),y:Math.round(b.y),owner:b.owner}))})}
-function leave(ws){if(!ws.player)return;const room=rooms.get(ws.room),p=ws.player;ws.player=null;ws.room=null;if(!room)return;room.players.delete(p.id);if(room.players.size===0){rooms.delete(room.code)}else{if(room.hostId===p.id){const next=room.players.values().next().value;room.hostId=next.id;room.hostName=next.name}broadcast(room,{type:'feed',text:p.name+' LEFT THE ARENA'});snapshot(room)}}
-function enter(ws,room,name){const p=playerFor(room,ws,name);ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:WORLD,obstacles:OBSTACLES,version:'2.0.0',legacy:room.legacy,isHost:p.id===room.hostId});broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});snapshot(room)}
+function snapshot(room){broadcast(room,{type:'snapshot',status:room.status,hostId:room.hostId,elapsed:(now()-room.born)/1000,players:[...room.players.values()].map(publicPlayer),bullets:room.bullets.map(b=>({x:Math.round(b.x),y:Math.round(b.y),owner:b.owner}))})}
+function leave(ws){if(!ws.player)return;const room=rooms.get(ws.room),p=ws.player;ws.player=null;ws.room=null;if(!room)return;room.players.delete(p.id);if(room.players.size===0){rooms.delete(room.code)}else{let abandoned=false;if(room.hostId===p.id){const others=[...room.players.values()],next=others.find(o=>o.lobbyAware)||others[0];room.hostId=next.id;room.hostName=next.name;abandoned=room.status==='lobby'&&!next.lobbyAware}broadcast(room,{type:'feed',text:p.name+' LEFT THE ARENA'});
+ // Older clients have no Start button, so don't leave them waiting forever.
+ if(abandoned)startMatch(room);else snapshot(room)}}
+function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:WORLD,obstacles:OBSTACLES,version:'2.0.0',legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
+function startMatch(room){room.status='playing';room.bullets=[];for(const p of room.players.values()){const s=spawn(room);Object.assign(p,{x:s.x,y:s.y,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,ready:false})}broadcast(room,{type:'feed',text:'MATCH STARTED'});snapshot(room)}
+function ready(ws,data){const p=ws.player,room=p&&rooms.get(ws.room);if(!room||room.status!=='lobby'||!ws.bucket.consume())return;p.ready=data.ready===true;snapshot(room)}
+function start(ws){const p=ws.player,room=p&&rooms.get(ws.room);if(!room||room.status!=='lobby')return;if(room.hostId!==p.id)return send(ws,{type:'error',message:'Only the host can start the match.'});startMatch(room)}
 function createRoom(ws,data){
  if(ws.player)return send(ws,{type:'error',message:'Leave your current match first.'});
  const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
@@ -45,7 +50,9 @@ function createRoom(ws,data){
  if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'The server has reached its room limit.'});
  // Store a salted hash only. A room name alone cannot bypass the password.
  const salt=randomBytes(16),hash=scryptSync(password,salt,32);
- const room={code,salt,hash,legacy:false,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);enter(ws,room,name);
+ // Only clients that can show a waiting room ask for one.
+ const status=data.lobby===true?'lobby':'playing';
+ const room={code,salt,hash,status,legacy:false,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);enter(ws,room,name,data.lobby===true);
 }
 function joinRoom(ws,data){
  if(ws.player)return send(ws,{type:'error',message:'Leave your current match first.'});
@@ -54,7 +61,7 @@ function joinRoom(ws,data){
  const legacyRequest=data.clientVersion!=='2.0.0'&&data.password===undefined;
  if(!room&&legacyRequest&&code){
    if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'Room limit reached.'});
-   room={code,legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
+   room={code,status:'playing',legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
  }
  if(!room)return send(ws,{type:'error',message:'Room not found. Open the room list to choose one.'});
  if(room.players.size>=MAX_PLAYERS)return send(ws,{type:'error',message:'Room full. Choose another room.'});
@@ -64,9 +71,9 @@ function joinRoom(ws,data){
   const attempt=scryptSync(password,room.salt,32);
   if(!timingSafeEqual(room.hash,attempt)){ws.badPasswords++;return send(ws,{type:'error',message:'Incorrect room password.'})}
  }
- enter(ws,room,name);
+ enter(ws,room,name,data.lobby===true);
 }
-function input(ws,data){const p=ws.player;if(!p||!p.alive||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.dash=p.dash||data.dash===true;p.inputAt=now()}
+function input(ws,data){const p=ws.player;if(!p||!p.alive||rooms.get(ws.room)?.status==='lobby'||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.dash=p.dash||data.dash===true;p.inputAt=now()}
 function tickRoom(room,dt,at){
  for(const p of room.players.values()){
   if(!p.alive){if(at>=p.respawn){const s=spawn(room);p.x=s.x;p.y=s.y;p.hp=100;p.alive=true;p.inv=at+1300;p.fire=false;p.dash=false}continue}
@@ -122,12 +129,14 @@ wss.on('connection',ws=>{
    else if(data.type==='create')createRoom(ws,data);
    else if(data.type==='join')joinRoom(ws,data);
    else if(data.type==='input')input(ws,data);
+   else if(data.type==='ready')ready(ws,data);
+   else if(data.type==='start')start(ws);
    else if(data.type==='ping')send(ws,{type:'pong'});
   }catch(e){console.error('Message handling failed:',e.message)}
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
 });
-let ticks=0,prev=now();const ticker=setInterval(()=>{const t=now(),dt=clamp((t-prev)/1000,.001,.06);prev=t;ticks++;for(const r of rooms.values()){tickRoom(r,dt,t);if(ticks%2===0)snapshot(r)}if(ticks>1e9)ticks=0},1000/30);
+let ticks=0,prev=now();const ticker=setInterval(()=>{const t=now(),dt=clamp((t-prev)/1000,.001,.06);prev=t;ticks++;for(const r of rooms.values()){if(r.status!=='lobby')tickRoom(r,dt,t);if(ticks%2===0)snapshot(r)}if(ticks>1e9)ticks=0},1000/30);
 const heartbeat=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive||(!ws.player&&now()-ws.joinedAt>60000)){ws.terminate();continue}ws.isAlive=false;ws.ping()}},30000);
 function graceful(){clearInterval(ticker);clearInterval(heartbeat);for(const ws of wss.clients)ws.close(1001,'Server restarting');server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),2000).unref()}
 process.on('SIGTERM',graceful);process.on('SIGINT',graceful);

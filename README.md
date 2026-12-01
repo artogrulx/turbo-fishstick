@@ -21,6 +21,13 @@ A working **single-file 3D first-person shooter** and a complete release website
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
 7. Use **one server instance**. Rooms exist in this server's memory and aren't shared between multiple instances. Services may restart and clear active rooms.
 
+## Lobby and views
+
+- The game opens in a **lobby** showing your fighter, with name entry, **Play Solo** and **Multiplayer** buttons.
+- New password rooms open in a **waiting room**: guests press **Ready**, and the host presses **Start Match** (any time, even if not everyone is ready). Players who join later enter the running match directly.
+- Older v2.0.0 downloads have no waiting-room screen: rooms they create start immediately, and in newer rooms they wait until the host starts.
+- Switch between **third-person** (default) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
+
 ## Multiplayer room controls
 
 - The **Available Rooms** input opens a live list (`GET /api/rooms`). Click a named room and the password dialog appears. Players must type the password created by the host before joining.
@@ -39,8 +46,10 @@ A working **single-file 3D first-person shooter** and a complete release website
 | Mouse (click arena to capture) | Look left and right; click/hold to shoot |
 | Shift | Dash |
 | P | Pause or resume offline solo |
+| V | Switch between third-person and first-person view |
 | PS5 DualSense left stick / right stick | Move / look |
 | PS5 DualSense R2 / Cross or R1 / Options | Shoot / dash / pause solo |
+| PS5 DualSense Triangle | Switch view |
 | Touch | Left virtual joystick, swipe to turn, Fire and Dash |
 | Fullscreen button | Request fullscreen; browser may restrict local files or embedded viewers |
 
