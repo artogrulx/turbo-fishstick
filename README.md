@@ -28,6 +28,14 @@ A working **single-file 3D first-person shooter** and a complete release website
 - Older v2.0.0 downloads have no waiting-room screen: rooms they create start immediately, and in newer rooms they wait until the host starts.
 - Switch between **third-person** (default, over the shoulder) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
 
+## Building and the big map
+
+- New rooms and solo training use a map about four times the classic size (3600×2400). Solo has nine bots.
+- Press **Q** (DualSense **Circle**, or the **Build** button) for build mode, then shoot to place a wall on the grid in front of you. A blue preview shows the spot; red means it can't go there.
+- Walls block movement and bullets and break after four hits. Each costs 10 materials. You start with 100, regain 5 per second up to 200, and get 30 per elimination.
+- Walls only: the game has no height or jumping, so there are no ramps, floors or roofs.
+- Rooms made by older game versions keep the classic map without building. Older versions can't join rooms that have building.
+
 ## Multiplayer room controls
 
 - The **Available Rooms** input opens a live list (`GET /api/rooms`). Click a named room and the password dialog appears. Players must type the password created by the host before joining.
@@ -47,6 +55,7 @@ A working **single-file 3D first-person shooter** and a complete release website
 | Shift | Dash |
 | P | Pause or resume offline solo |
 | V | Switch between third-person and first-person view |
+| Q or B | Build mode on/off; click to place walls |
 | PS5 DualSense left stick / right stick | Move / look |
 | PS5 DualSense R2 / Cross or R1 / Options | Shoot / dash / pause solo |
 | PS5 DualSense Triangle | Switch view |
