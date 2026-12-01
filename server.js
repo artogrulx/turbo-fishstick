@@ -16,16 +16,19 @@ const OBSTACLES = [
 ];
 const SPAWNS=[[110,130],[1690,980],[1650,130],[125,955],[910,345],[895,1020],[200,500],[1630,550],[580,560],[1110,570]];
 const MAX_PLAYERS=12, MAX_ROOMS=50, RADIUS=19, SPEED=265, SHOT_SPEED=760;
+const INPUT_TIMEOUT=500; // ms; clients send input about every 50 ms
 const rooms=new Map(), since=Date.now();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
-function nameOf(v){return String(v??'').replace(/[\x00-\x1f<>]/g,'').trim().slice(0,16)||'RANGER'}
-function codeOf(v){return String(v??'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,16)}
+// Client values are untrusted: converting a crafted object with String() or Number() throws.
+function textOf(v){return typeof v==='string'?v:''}
+function nameOf(v){return textOf(v).replace(/[\x00-\x1f<>]/g,'').trim().slice(0,16)||'RANGER'}
+function codeOf(v){return textOf(v).trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,16)}
 function rectHit(x,y,r,o){let px=clamp(x,o.x,o.x+o.w),py=clamp(y,o.y,o.y+o.h);return(x-px)**2+(y-py)**2<r*r}
 function blocked(x,y,r=RADIUS){return x<r||y<r||x>WORLD.w-r||y>WORLD.h-r||OBSTACLES.some(o=>rectHit(x,y,r,o))}
 function spawn(room){for(let i=0;i<60;i++){const s=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];let x=clamp(s[0]+(Math.random()-.5)*130,RADIUS,WORLD.w-RADIUS),y=clamp(s[1]+(Math.random()-.5)*130,RADIUS,WORLD.h-RADIUS);if(!blocked(x,y)&&![...room.players.values()].some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<90))return{x,y}}return{x:110,y:130}}
-function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,ws}}
+function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,inputAt:0,ws}}
 function publicPlayer(p){return{id:p.id,name:p.name,x:Math.round(p.x),y:Math.round(p.y),angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv}}
 function publicRoom(room){return{code:room.code,host:room.hostName,players:room.players.size,maxPlayers:MAX_PLAYERS,locked:!room.legacy,legacy:room.legacy,createdAt:room.born}}
 function roomList(){return[...rooms.values()].filter(r=>!r.legacy).map(publicRoom).sort((a,b)=>b.players-a.players||a.code.localeCompare(b.code))}
@@ -35,7 +38,7 @@ function leave(ws){if(!ws.player)return;const room=rooms.get(ws.room),p=ws.playe
 function enter(ws,room,name){const p=playerFor(room,ws,name);ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:WORLD,obstacles:OBSTACLES,version:'2.0.0',legacy:room.legacy,isHost:p.id===room.hostId});broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});snapshot(room)}
 function createRoom(ws,data){
  if(ws.player)return send(ws,{type:'error',message:'Leave your current match first.'});
- const code=codeOf(data.room),password=String(data.password??''),name=nameOf(data.name);
+ const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  if(code.length<3)return send(ws,{type:'error',message:'Room name must have at least 3 letters or numbers.'});
  if(password.length<4||password.length>72)return send(ws,{type:'error',message:'Create a password with 4–72 characters.'});
  if(rooms.has(code))return send(ws,{type:'error',message:'That room name is already in use.'});
@@ -46,7 +49,7 @@ function createRoom(ws,data){
 }
 function joinRoom(ws,data){
  if(ws.player)return send(ws,{type:'error',message:'Leave your current match first.'});
- const code=codeOf(data.room),password=String(data.password??''),name=nameOf(data.name);
+ const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  let room=rooms.get(code);
  const legacyRequest=data.clientVersion!=='2.0.0'&&data.password===undefined;
  if(!room&&legacyRequest&&code){
@@ -63,10 +66,12 @@ function joinRoom(ws,data){
  }
  enter(ws,room,name);
 }
-function input(ws,data){const p=ws.player;if(!p||!p.alive||!ws.bucket.consume())return;let dx=Number(data.dx),dy=Number(data.dy),a=Number(data.angle);if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.dash=data.dash===true}
+function input(ws,data){const p=ws.player;if(!p||!p.alive||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.dash=p.dash||data.dash===true;p.inputAt=now()}
 function tickRoom(room,dt,at){
  for(const p of room.players.values()){
   if(!p.alive){if(at>=p.respawn){const s=spawn(room);p.x=s.x;p.y=s.y;p.hp=100;p.alive=true;p.inv=at+1300;p.fire=false;p.dash=false}continue}
+  // A hidden tab or locked phone stops sending: don't keep applying its last input.
+  if(at-p.inputAt>INPUT_TIMEOUT){p.dx=0;p.dy=0;p.fire=false;p.dash=false}
   if(p.dash&&at>=p.dashAt&&Math.hypot(p.dx,p.dy)>.1){p.dashAt=at+3000;p.dashUntil=at+135}p.dash=false;
   const speed=at<p.dashUntil?760:SPEED;const dx=p.dx*speed*dt,dy=p.dy*speed*dt;
   if(!blocked(p.x+dx,p.y))p.x+=dx;if(!blocked(p.x,p.y+dy))p.y+=dy;
@@ -111,11 +116,14 @@ wss.on('connection',ws=>{
  ws.isAlive=true;ws.joinedAt=now();ws.badPasswords=0;ws.bucket={tokens:50,at:now(),consume(){const t=now();this.tokens=Math.min(50,this.tokens+(t-this.at)*.035);this.at=t;if(this.tokens<1)return false;this.tokens-=1;return true}};
  ws.on('pong',()=>ws.isAlive=true);
  ws.on('message',raw=>{let data;try{data=JSON.parse(raw.toString('utf8'))}catch{return}if(!data||typeof data!=='object'||Array.isArray(data))return;
-  if(data.type==='rooms'){send(ws,{type:'rooms',rooms:roomList()});return}
-  if(data.type==='create')createRoom(ws,data);
-  else if(data.type==='join')joinRoom(ws,data);
-  else if(data.type==='input')input(ws,data);
-  else if(data.type==='ping')send(ws,{type:'pong'});
+  // One bad message must never take down every room.
+  try{
+   if(data.type==='rooms')send(ws,{type:'rooms',rooms:roomList()});
+   else if(data.type==='create')createRoom(ws,data);
+   else if(data.type==='join')joinRoom(ws,data);
+   else if(data.type==='input')input(ws,data);
+   else if(data.type==='ping')send(ws,{type:'pong'});
+  }catch(e){console.error('Message handling failed:',e.message)}
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
 });
