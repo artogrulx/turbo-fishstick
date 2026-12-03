@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.1.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.2.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -16,7 +16,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.1.0, 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.2.0, 2.0.0, 1.1.0 and 1.0.0.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -29,6 +29,14 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 - v2.0.0 has no waiting-room screen: rooms it creates start immediately.
 - Switch between **third-person** (default, over the shoulder) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
 
+## The island, the storm and chests
+
+- **Island:** solo and new multiplayer rooms use a huge island (10,000 × 6,000 units, about 25 times the classic arena) surrounded by sea. You can't swim: the shore stops you. Each match builds a different island from a seed, with about ten towns of enterable houses (doorways, roofs you can reach from a ramp), towers, rocks and crates.
+- **Storm:** a safe circle starts around the whole island and closes in six steps over about 7½ minutes, each smaller and each hurting more (1, 2, 4, 7, 12, then 20 health a second). Outside the circle you lose health and the screen turns purple. The next circle is shown dashed on the minimap. After the final circle, the storm starts over.
+- **Chests:** about 150 around the map, in houses, in the open and on tower roofs (the best loot). Walk into one to open it: wood, health, or both. They fill up again after 2½ minutes.
+- **Solo:** twelve bots, who also run for the circle and open nothing. In multiplayer the storm and chests are decided by the server.
+- Older rooms keep their rules (3.1.0: 3600 × 2400 map with ramps; 3.0.0: walls only). Older versions can't join island rooms.
+
 ## 3D / 2D selector
 
 - The buttons at the top of the game switch between the 3D game and the original 2D game (v1.1.0), both inside the same HTML file. Switching to 2D leaves any 3D match.
@@ -36,7 +44,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 
 ## Building and the big map
 
-- New rooms and solo training use a map about four times the classic size (3600×2400). Solo has nine bots.
+- Rooms made by 3.1.0 use a map about four times the classic size (3600×2400).
 - Press **Q** (DualSense **Circle**, or the **Build** button) for build mode, then shoot to place a wall on the grid in front of you. A blue preview shows the spot; red means it can't go there.
 - Walls block movement and bullets and break after four hits. Each costs 10 materials. You start with 100, regain 5 per second up to 200, and get 30 per elimination.
 - Press **E** for a ramp (DualSense **L1** swaps wall and ramp; the Build button steps through gun, wall and ramp). Walk up it; face up a ramp you're standing on to continue it one level higher (three levels at most). Pieces above the ground need something to rest on, and stay put if that is destroyed.

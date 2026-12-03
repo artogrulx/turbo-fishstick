@@ -1,5 +1,5 @@
 'use strict';
-// RIDGELINE ARENA 3.1 — 3D clients + backward compatible 2D legacy rooms.
+// RIDGELINE ARENA 3.2 — 3D clients + backward compatible 2D legacy rooms.
 // Server-authoritative movement and shooting; private rooms require hashed passwords.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -18,14 +18,14 @@ const SPAWNS=[[110,130],[1690,980],[1650,130],[125,955],[910,345],[895,1020],[20
 const MAX_PLAYERS=12, MAX_ROOMS=50, RADIUS=19, SPEED=265, SHOT_SPEED=760;
 const INPUT_TIMEOUT=500; // ms; clients send input about every 50 ms
 // Building, height and big-map rules. The server and the game keep identical copies.
-const CELL=120,WALL_T=12,WALL_COST=10,MATS_START=100,MATS_MAX=200,MATS_REGEN=5;
+const CELL=120,WALL_T=12,WALL_COST=10,MATS_START=100,MATS_MAX=300,MATS_REGEN=5;
 // Heights: a fighter is BODY tall, walls and ramps rise one LEVEL, map buildings are SOLID tall.
 const BODY=104,MUZZLE=58,LEVEL=130,SOLID=145,EDGE=176,STEP=34,GRAVITY=900,JUMP_SPEED=390,MAX_BASE=LEVEL*2;
 // The big map is the classic arena mirrored into four quarters, with a few landmarks between them.
 function bigMap(blocks,points){const out={world:{w:3600,h:2400},obstacles:[],spawns:[]};for(const[qx,qy,fx,fy]of[[0,0,false,false],[1800,0,true,false],[0,1300,false,true],[1800,1300,true,true]]){for(const o of blocks)out.obstacles.push({x:qx+(fx?1800-o.x-o.w:o.x),y:qy+(fy?1100-o.y-o.h:o.y),w:o.w,h:o.h});for(const[x,y]of points)out.spawns.push([qx+(fx?1800-x:x),qy+(fy?1100-y:y)])}out.obstacles.push({x:1720,y:1120,w:160,h:160},{x:560,y:1170,w:260,h:60},{x:2780,y:1170,w:260,h:60});return out}
 const baseOf=o=>o.z||0;
 // Surface height of a piece above a point. Ramps climb towards dir: 0 +x, 1 +y, 2 -x, 3 -y.
-function topAt(o,x,y){if(o.kind==='ramp'){const u=o.dir%2?(y-o.y)/o.h:(x-o.x)/o.w,p=Math.max(0,Math.min(1,o.dir>1?1-u:u));return o.z+p*LEVEL}return o.kind==='wall'?o.z+LEVEL:o.edge?EDGE:SOLID}
+function topAt(o,x,y){if(o.kind==='ramp'){const u=o.dir%2?(y-o.y)/o.h:(x-o.x)/o.w,p=Math.max(0,Math.min(1,o.dir>1?1-u:u));return o.z+p*LEVEL}if(o.top!==undefined)return o.top;return o.kind==='wall'?o.z+LEVEL:o.edge?EDGE:SOLID}
 function gapTo(o,x,y){return Math.hypot(x-Math.max(o.x,Math.min(x,o.x+o.w)),y-Math.max(o.y,Math.min(y,o.y+o.h)))}
 function surfaceNear(o,x,y){return topAt(o,Math.max(o.x,Math.min(x,o.x+o.w)),Math.max(o.y,Math.min(y,o.y+o.h)))}
 // Would a body of radius r, feet at height z, run into this piece?
@@ -36,7 +36,7 @@ function floorUnder(pieces,x,y,z,r){let floor=0;for(const o of pieces){if(gapTo(
 function moveBody(body,vx,vy,dt,pieces,world,r,jump){const steps=Math.max(1,Math.ceil(Math.max(Math.hypot(vx,vy),Math.abs(body.vz),JUMP_SPEED)*dt/8)),t=dt/steps;
  let grounded=body.vz<=0&&body.z<=floorUnder(pieces,body.x,body.y,body.z,r)+.5;if(jump&&grounded){body.vz=JUMP_SPEED;grounded=false}
  // Something already overlapping can always be moved away from, so nobody gets stuck.
- const free=(x,y)=>x>=r&&y>=r&&x<=world.w-r&&y<=world.h-r&&!pieces.some(o=>bumps(o,x,y,body.z,r)&&!(gapTo(o,x,y)>gapTo(o,body.x,body.y)));
+ const free=(x,y)=>onLand(world,x,y,r)&&!pieces.some(o=>bumps(o,x,y,body.z,r)&&!(gapTo(o,x,y)>gapTo(o,body.x,body.y)));
  for(let n=0;n<steps;n++){const x=body.x+vx*t;if(free(x,body.y))body.x=x;const y=body.y+vy*t;if(free(body.x,y))body.y=y;
   const floor=floorUnder(pieces,body.x,body.y,body.z,r);
   if(grounded&&body.z-floor<=STEP){body.z=floor;body.vz=0;continue}
@@ -65,11 +65,48 @@ function buildSpot(x,y,z,angle,kind,builds){const dx=Math.cos(angle),dy=Math.sin
 function canPlace(world,solid,spot,builds,actors){const cx=spot.x+spot.w/2,cy=spot.y+spot.h/2,base=spot.z;
  const touching=o=>o.x<=spot.x+spot.w+8&&o.x+o.w>=spot.x-8&&o.y<=spot.y+spot.h+8&&o.y+o.h>=spot.y-8;
  return cx>0&&cy>0&&cx<world.w&&cy<world.h&&base<=MAX_BASE&&!builds.some(b=>b.id===spot.id)&&!(base<SOLID-STEP&&solid.some(o=>cx>o.x&&cx<o.x+o.w&&cy>o.y&&cy<o.y+o.h))
-  &&(base===0||solid.some(o=>touching(o)&&SOLID>=base-1)||builds.some(b=>b.z<base&&b.z+LEVEL>=base-1&&touching(b)))&&!actors.some(a=>bumps(spot,a.x,a.y,a.z||0,19))}
+  &&(base===0||solid.some(o=>touching(o)&&(o.top??SOLID)>=base-1&&(baseOf(o)<base||o.roof))||builds.some(b=>b.z<base&&b.z+LEVEL>=base-1&&touching(b)))&&!actors.some(a=>bumps(spot,a.x,a.y,a.z||0,19))}
+// ---- Island map: a very big map surrounded by sea, with towns, towers and chests ----
+function mulberry32(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+// How far inside the shore a point is (negative = on land). The island is a rounded rectangle.
+function landDepth(world,x,y){const i=world.island,qx=Math.abs(x-i.cx)-(i.hw-i.rad),qy=Math.abs(y-i.cy)-(i.hh-i.rad);return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-i.rad}
+const onLand=(world,x,y,r)=>world.island?landDepth(world,x,y)<=-r:x>=r&&y>=r&&x<=world.w-r&&y<=world.h-r;
+function islandMap(seed){const rnd=mulberry32(seed),R=(a,b)=>a+rnd()*(b-a),world={w:12000,h:8000,island:{cx:6000,cy:4000,hw:5000,hh:3000,rad:1500}},obstacles=[],chests=[],towns=[],spawns=[];
+ const add=(x,y,w,h,o)=>obstacles.push({x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h),...o});
+ // A building: four walls with doorways, and a roof you can stand on.
+ const house=(x,y,w,h,doors,c)=>{const T=14,D=100,wall=(a,b,d,e)=>add(a,b,d,e,{z:0,top:LEVEL,c});
+  const horizontal=(yy,door)=>{if(door){const half=(w-D)/2;wall(x,yy,half,T);wall(x+half+D,yy,half,T)}else wall(x,yy,w,T)},vertical=(xx,door)=>{const len=h-2*T;if(door){const half=(len-D)/2;wall(xx,y+T,T,half);wall(xx,y+T+half+D,T,half)}else wall(xx,y+T,T,len)};
+  horizontal(y,doors.includes(0));horizontal(y+h-T,doors.includes(1));vertical(x,doors.includes(2));vertical(x+w-T,doors.includes(3));add(x,y,w,h,{z:LEVEL,top:LEVEL+12,c,roof:true})};
+ const spots=[];for(let gx=0;gx<4;gx++)for(let gy=0;gy<3;gy++){const x=world.island.cx+(gx-1.5)*2400+R(-450,450),y=world.island.cy+(gy-1)*1900+R(-350,350);if(rnd()<.88&&landDepth(world,x,y)<-950)spots.push([x,y])}
+ for(const[cx,cy]of spots){towns.push({x:cx,y:cy,r:760});const cells=[];for(let gx=0;gx<4;gx++)for(let gy=0;gy<3;gy++)cells.push([gx,gy]);for(let i=cells.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
+  const count=Math.floor(R(7,11));for(let k=0;k<count;k++){const[gx,gy]=cells[k],big=k===0,w=big?R(280,320):R(150,220),h=big?R(180,210):R(130,190),x=cx+(gx-1.5)*330-w/2+R(-18,18),y=cy+(gy-1)*300-h/2+R(-18,18),c=Math.floor(rnd()*6);
+   house(x,y,w,h,big?[1,Math.floor(2+rnd()*2)]:[Math.floor(rnd()*4)],c);chests.push({x:x+w/2,y:y+h/2,z:0,tier:big?2:1});if(big)chests.push({x:x+w/2+(rnd()<.5?-1:1)*50,y:y+h/2,z:0,tier:1})}
+  // A tower with treasure on the roof: build ramps to reach it.
+  if(rnd()<.6){const x=cx+2*330+110,y=cy-75;add(x,y,150,150,{z:0,top:320,c:2,tower:true});chests.push({x:x+75,y:y+75,z:320,tier:3})}}
+ // Rocks and crates in the open.
+ for(let tries=0;tries<380;tries++){const x=R(world.island.cx-world.island.hw,world.island.cx+world.island.hw),y=R(world.island.cy-world.island.hh,world.island.cy+world.island.hh);if(landDepth(world,x,y)>-160||towns.some(t=>Math.hypot(t.x-x,t.y-y)<t.r+90))continue;const w=R(40,95),h=R(40,95);add(x-w/2,y-h/2,w,h,{z:0,top:Math.round(R(48,98)),c:rnd()<.5?6:7})}
+ for(let tries=0,found=0;tries<900&&found<60;tries++){const x=R(world.island.cx-world.island.hw,world.island.cx+world.island.hw),y=R(world.island.cy-world.island.hh,world.island.cy+world.island.hh);if(landDepth(world,x,y)>-250||towns.some(t=>Math.hypot(t.x-x,t.y-y)<t.r)||obstacles.some(o=>x>o.x-40&&x<o.x+o.w+40&&y>o.y-40&&y<o.y+o.h+40))continue;chests.push({x,y,z:0,tier:1});found++}
+ for(let tries=0;tries<2000&&spawns.length<64;tries++){const x=R(world.island.cx-world.island.hw,world.island.cx+world.island.hw),y=R(world.island.cy-world.island.hh,world.island.cy+world.island.hh);if(landDepth(world,x,y)>-400||obstacles.some(o=>x>o.x-50&&x<o.x+o.w+50&&y>o.y-50&&y<o.y+o.h+50))continue;spawns.push([Math.round(x),Math.round(y)])}
+ chests.forEach((c,i)=>{c.id=i;c.x=Math.round(c.x);c.y=Math.round(c.y)});
+ return{world,obstacles,chests,spawns,towns,seed}}
+// What a chest holds: wood, health, or both. Better chests hold more.
+function rollLoot(rnd,tier){const r=rnd(),scale=tier>=3?2.2:tier===2?1.5:1,wood=Math.round((60+rnd()*80)*scale),heal=Math.round((35+rnd()*30)*(tier>=3?1.4:1));return r<.45?{wood,heal:0}:r<.8?{wood:0,heal}:{wood:Math.round(wood*.7),heal:Math.round(heal*.8)}}
+// ---- The storm: a safe circle that closes in; outside it hurts ----
+const STORM_PHASES=[{r:3700,wait:60,shrink:60,dps:1},{r:2400,wait:40,shrink:50,dps:2},{r:1500,wait:30,shrink:40,dps:4},{r:850,wait:25,shrink:30,dps:7},{r:420,wait:20,shrink:25,dps:12},{r:110,wait:15,shrink:20,dps:20}],STORM_HOLD=45;
+function stormPlan(world,seed){const rnd=mulberry32(seed^0x9e3779b9),i=world.island;let circle={x:i.cx,y:i.cy,r:Math.hypot(i.hw,i.hh)+120},t=0;const steps=[];
+ for(const ph of STORM_PHASES){let to=null;for(let k=0;k<60&&!to;k++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*(circle.r-ph.r)*.92,x=circle.x+Math.cos(a)*d,y=circle.y+Math.sin(a)*d;if(landDepth(world,x,y)<-ph.r*.35)to={x,y,r:ph.r}}to=to||{x:circle.x,y:circle.y,r:ph.r};
+  steps.push({from:circle,to,t0:t,wait:ph.wait,shrink:ph.shrink,dps:ph.dps});t+=ph.wait+ph.shrink;circle=to}
+ return{steps,length:t+STORM_HOLD}}
+// The safe circle at a moment (seconds since the storm began), and the next one it will shrink to.
+function stormAt(plan,age){const last=plan.steps[plan.steps.length-1];for(let n=0;n<plan.steps.length;n++){const s=plan.steps[n],into=age-s.t0;if(into<s.wait+s.shrink){if(into<=s.wait)return{...s.from,phase:n+1,state:'waiting',left:s.wait-into,next:s.to,dps:s.dps};const p=(into-s.wait)/s.shrink;return{x:s.from.x+(s.to.x-s.from.x)*p,y:s.from.y+(s.to.y-s.from.y)*p,r:s.from.r+(s.to.r-s.from.r)*p,phase:n+1,state:'shrinking',left:s.shrink-(into-s.wait),next:s.to,dps:s.dps}}}
+ return{...last.to,phase:plan.steps.length,state:'final',left:Math.max(0,plan.length-age),next:last.to,dps:last.dps}}
+// Grid lookup so a huge map only checks what is close.
+function indexPieces(pieces,cell=500){const grid=new Map();for(const o of pieces)for(let gx=Math.floor(o.x/cell),ex=Math.floor((o.x+o.w)/cell);gx<=ex;gx++)for(let gy=Math.floor(o.y/cell),ey=Math.floor((o.y+o.h)/cell);gy<=ey;gy++){const k=gx*100003+gy,l=grid.get(k);if(l)l.push(o);else grid.set(k,[o])}return{cell,grid}}
+function piecesNear(index,x,y,r){const c=index.cell,out=[],seen=new Set();for(let gx=Math.floor((x-r)/c),ex=Math.floor((x+r)/c);gx<=ex;gx++)for(let gy=Math.floor((y-r)/c),ey=Math.floor((y+r)/c);gy<=ey;gy++){const l=index.grid.get(gx*100003+gy);if(l)for(const o of l)if(!seen.has(o)){seen.add(o);if(o.x<x+r&&o.x+o.w>x-r&&o.y<y+r&&o.y+o.h>y-r)out.push(o)}}return out}
 const CLASSIC={world:WORLD,obstacles:OBSTACLES,spawns:SPAWNS}, BIG=bigMap(OBSTACLES,SPAWNS);
 const ROOM_WALLS=240, PLAYER_WALLS=40, SHOT_DAMAGE=27;
 const rooms=new Map(), since=Date.now();
-const VERSION='3.1.0';
+const VERSION='3.2.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
@@ -77,30 +114,37 @@ function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.string
 function textOf(v){return typeof v==='string'?v:''}
 function nameOf(v){return textOf(v).replace(/[\x00-\x1f<>]/g,'').trim().slice(0,16)||'RANGER'}
 function codeOf(v){return textOf(v).trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,16)}
-// Everything solid in a room: the map's buildings plus whatever players have built.
-function refreshSolid(room){room.solid=room.map.obstacles.concat([...room.builds.values()])}
-function spawn(room){for(let i=0;i<60;i++){const{world,spawns}=room.map,s=spawns[Math.floor(Math.random()*spawns.length)];let x=clamp(s[0]+(Math.random()-.5)*130,RADIUS,world.w-RADIUS),y=clamp(s[1]+(Math.random()-.5)*130,RADIUS,world.h-RADIUS);if(!room.solid.some(o=>bumps(o,x,y,0,RADIUS))&&![...room.players.values()].some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<90))return{x,y}}return{x:110,y:130}}
+// Pieces close to a point: the map's own (looked up in a grid) plus whatever players have built.
+function indexOf(map){return map.index||(map.index=indexPieces(map.obstacles))}
+function nearbyPieces(room,x,y,r){const list=piecesNear(indexOf(room.map),x,y,r);for(const b of room.builds.values())if(b.x<x+r&&b.x+b.w>x-r&&b.y<y+r&&b.y+b.h>y-r)list.push(b);return list}
+function stormNow(room){return room.storm?stormAt(room.storm.plan,(now()-room.storm.start)/1000):null}
+function startStorm(room){const seed=Math.floor(Math.random()*2147483647);room.storm={seed,start:now(),plan:stormPlan(room.map.world,seed)};for(const p of room.players.values())send(p.ws,{type:'storm',seed,age:0})}
+// New fighters appear on open land, and once the storm is small, inside it.
+function spawn(room){const{world,spawns}=room.map,circle=stormNow(room),apart=world.island?500:90,clear=(x,y)=>onLand(world,x,y,RADIUS)&&!nearbyPieces(room,x,y,60).some(o=>bumps(o,x,y,0,RADIUS))&&![...room.players.values()].some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<apart);
+ if(circle&&circle.r<2000)for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*circle.r*.9,x=circle.x+Math.cos(a)*d,y=circle.y+Math.sin(a)*d;if(clear(x,y))return{x,y}}
+ for(let i=0;i<60;i++){const s=spawns[Math.floor(Math.random()*spawns.length)],spread=world.island?60:130,x=s[0]+(Math.random()-.5)*spread,y=s[1]+(Math.random()-.5)*spread;if(clear(x,y))return{x:clamp(x,RADIUS,world.w-RADIUS),y:clamp(y,RADIUS,world.h-RADIUS)}}
+ return{x:spawns[0][0],y:spawns[0][1]}}
 function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,z:0,vz:0,jump:false,slope:0,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,inputAt:0,ready:false,lobbyAware:false,mats:MATS_START,buildAt:0,ws}}
 function publicPlayer(p){return{id:p.id,name:p.name,x:Math.round(p.x),y:Math.round(p.y),z:Math.round(p.z),air:p.vz!==0,angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv,ready:p.ready,mats:Math.floor(p.mats)}}
-function publicRoom(room){return{code:room.code,host:room.hostName,players:room.players.size,maxPlayers:MAX_PLAYERS,locked:!room.legacy,legacy:room.legacy,status:room.status,build:room.building,jump:room.heights,createdAt:room.born}}
+function publicRoom(room){return{code:room.code,host:room.hostName,players:room.players.size,maxPlayers:MAX_PLAYERS,locked:!room.legacy,legacy:room.legacy,status:room.status,build:room.building,jump:room.heights,island:room.island,createdAt:room.born}}
 function roomList(){return[...rooms.values()].filter(r=>!r.legacy).map(publicRoom).sort((a,b)=>b.players-a.players||a.code.localeCompare(b.code))}
 function broadcast(room,data){const payload=JSON.stringify(data);for(const p of room.players.values())if(p.ws.readyState===WebSocket.OPEN&&p.ws.bufferedAmount<65536)try{p.ws.send(payload)}catch{}}
 function snapshot(room){broadcast(room,{type:'snapshot',status:room.status,hostId:room.hostId,elapsed:(now()-room.born)/1000,players:[...room.players.values()].map(publicPlayer),bullets:room.bullets.map(b=>({x:Math.round(b.x),y:Math.round(b.y),z:Math.round(b.z),owner:b.owner}))})}
 function leave(ws){if(!ws.player)return;const room=rooms.get(ws.room),p=ws.player;ws.player=null;ws.room=null;if(!room)return;room.players.delete(p.id);if(room.players.size===0){rooms.delete(room.code)}else{let abandoned=false;if(room.hostId===p.id){const others=[...room.players.values()],next=others.find(o=>o.lobbyAware)||others[0];room.hostId=next.id;room.hostName=next.name;abandoned=room.status==='lobby'&&!next.lobbyAware}broadcast(room,{type:'feed',text:p.name+' LEFT THE ARENA'});
  // Older clients have no Start button, so don't leave them waiting forever.
  if(abandoned)startMatch(room);else snapshot(room)}}
-function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.map.obstacles,build:room.building,jump:room.heights,version:VERSION,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
+function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.island?undefined:room.map.obstacles,mapSeed:room.island?room.map.seed:undefined,island:room.island,build:room.building,jump:room.heights,version:VERSION,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});if(room.island){send(ws,{type:'chests',open:[...room.chestOpen.keys()]});if(room.storm)send(ws,{type:'storm',seed:room.storm.seed,age:(now()-room.storm.start)/1000})}broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
 const publicWall=b=>({id:b.id,kind:b.kind,dir:b.dir,x:b.x,y:b.y,z:b.z,w:b.w,h:b.h,hp:b.hp});
 // Wall updates are sent directly, never skipped, so every player keeps the same walls.
 function flushWalls(room){if(!room.changed.size)return;const set=[],gone=[];for(const id of room.changed){const b=room.builds.get(id);if(b)set.push(publicWall(b));else gone.push(id)}room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',set,gone})}
-function removeWall(room,id){room.builds.delete(id);room.changed.add(id);refreshSolid(room)}
+function removeWall(room,id){room.builds.delete(id);room.changed.add(id)}
 function damageWall(room,wall){wall.hp-=SHOT_DAMAGE;if(wall.hp<=0)removeWall(room,wall.id);else room.changed.add(wall.id)}
 function build(ws,data){const p=ws.player,room=p&&rooms.get(ws.room),at=now();if(!room||!room.building||room.status!=='playing'||!p.alive||at<p.buildAt||!Number.isFinite(data.angle))return;p.buildAt=at+150;
  const pieces=[...room.builds.values()],kind=data.piece==='ramp'&&room.heights?'ramp':'wall',spot=buildSpot(p.x,p.y,p.z,data.angle,kind,pieces);
- if(p.mats<WALL_COST||!canPlace(room.map.world,room.map.obstacles,spot,pieces,[...room.players.values()].filter(o=>o.alive)))return;
+ if(p.mats<WALL_COST||!canPlace(room.map.world,piecesNear(indexOf(room.map),spot.x+spot.w/2,spot.y+spot.h/2,320),spot,pieces,[...room.players.values()].filter(o=>o.alive)))return;
  const own=pieces.filter(b=>b.owner===p.id);if(own.length>=PLAYER_WALLS)removeWall(room,own[0].id);else if(pieces.length>=ROOM_WALLS)removeWall(room,pieces[0].id);
- p.mats-=WALL_COST;room.builds.set(spot.id,{...spot,hp:100,owner:p.id});room.changed.add(spot.id);refreshSolid(room)}
-function startMatch(room){room.status='playing';room.bullets=[];room.builds.clear();room.changed.clear();refreshSolid(room);for(const p of room.players.values())send(p.ws,{type:'builds',all:[]});for(const p of room.players.values()){const s=spawn(room);Object.assign(p,{x:s.x,y:s.y,z:0,vz:0,jump:false,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,ready:false,mats:MATS_START,buildAt:0})}broadcast(room,{type:'feed',text:'MATCH STARTED'});snapshot(room)}
+ p.mats-=WALL_COST;room.builds.set(spot.id,{...spot,hp:100,owner:p.id});room.changed.add(spot.id)}
+function startMatch(room){room.status='playing';room.bullets=[];room.builds.clear();room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',all:[]});if(room.island){room.chestOpen.clear();startStorm(room);for(const p of room.players.values())send(p.ws,{type:'chests',open:[]})}for(const p of room.players.values()){const s=spawn(room);Object.assign(p,{x:s.x,y:s.y,z:0,vz:0,jump:false,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,ready:false,mats:MATS_START,buildAt:0})}broadcast(room,{type:'feed',text:'MATCH STARTED'});snapshot(room)}
 function ready(ws,data){const p=ws.player,room=p&&rooms.get(ws.room);if(!room||room.status!=='lobby'||!ws.bucket.consume())return;p.ready=data.ready===true;snapshot(room)}
 function start(ws){const p=ws.player,room=p&&rooms.get(ws.room);if(!room||room.status!=='lobby')return;if(room.hostId!==p.id)return send(ws,{type:'error',message:'Only the host can start the match.'});startMatch(room)}
 function createRoom(ws,data){
@@ -114,18 +158,18 @@ function createRoom(ws,data){
  const salt=randomBytes(16),hash=scryptSync(password,salt,32);
  // Only clients that can show a waiting room ask for one.
  const status=data.lobby===true?'lobby':'playing';
- const building=data.build===true,heights=building&&data.jump===true;
- const room={code,salt,hash,status,building,heights,map:building?BIG:CLASSIC,solid:(building?BIG:CLASSIC).obstacles,builds:new Map(),changed:new Set(),legacy:false,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);enter(ws,room,name,data.lobby===true);
+ const building=data.build===true,heights=building&&data.jump===true,island=heights&&data.island===true,map=island?islandMap(Math.floor(Math.random()*2147483647)):building?BIG:CLASSIC;
+ const room={code,salt,hash,status,building,heights,island,map,chestOpen:new Map(),storm:null,builds:new Map(),changed:new Set(),legacy:false,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};if(island&&status==='playing')startStorm(room);rooms.set(code,room);enter(ws,room,name,data.lobby===true);
 }
 function joinRoom(ws,data){
  if(ws.player)return send(ws,{type:'error',message:'Leave your current match first.'});
  const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  let room=rooms.get(code);
  // 2.0.0 and newer clients use password rooms; only the 2D releases create legacy ones.
- const legacyRequest=!['2.0.0','3.0.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
+ const legacyRequest=!['2.0.0','3.0.0','3.1.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
  if(!room&&legacyRequest&&code){
    if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'Room limit reached.'});
-   room={code,status:'playing',building:false,heights:false,map:CLASSIC,solid:OBSTACLES,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
+   room={code,status:'playing',building:false,heights:false,island:false,map:CLASSIC,chestOpen:new Map(),storm:null,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
  }
  if(!room)return send(ws,{type:'error',message:'Room not found. Open the room list to choose one.'});
  if(room.players.size>=MAX_PLAYERS)return send(ws,{type:'error',message:'Room full. Choose another room.'});
@@ -135,26 +179,36 @@ function joinRoom(ws,data){
   const attempt=scryptSync(password,room.salt,32);
   if(!timingSafeEqual(room.hash,attempt)){ws.badPasswords++;return send(ws,{type:'error',message:'Incorrect room password.'})}
  }
+ if(room.island&&data.island!==true)return send(ws,{type:'error',message:'This room has the island, storm and chests. Reload or download the latest game to join.'});
  if(room.heights&&data.jump!==true)return send(ws,{type:'error',message:'This room has ramps and jumping. Reload or download the latest game to join.'});
  if(room.building&&data.build!==true)return send(ws,{type:'error',message:'This room has building. Reload or download the latest game to join.'});
  enter(ws,room,name,data.lobby===true);
 }
 function input(ws,data){const p=ws.player;if(!p||!p.alive||rooms.get(ws.room)?.status==='lobby'||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.dash=p.dash||data.dash===true;p.jump=p.jump||data.jump===true;p.slope=Number.isFinite(data.slope)&&rooms.get(ws.room).heights?clamp(data.slope,-1,1):0;p.inputAt=now()}
 // Bullets move in short steps so they can't skip through a thin wall. Returns true when the bullet is used up.
-function flyBullet(room,b,distance,at){const steps=Math.ceil(distance/6),sx=b.vx/SHOT_SPEED*distance/steps,sy=b.vy/SHOT_SPEED*distance/steps,sz=b.vz/SHOT_SPEED*distance/steps,{world}=room.map;
+function flyBullet(room,b,distance,at){const steps=Math.ceil(distance/6),sx=b.vx/SHOT_SPEED*distance/steps,sy=b.vy/SHOT_SPEED*distance/steps,sz=b.vz/SHOT_SPEED*distance/steps,{world}=room.map,close=nearbyPieces(room,b.x+sx*steps/2,b.y+sy*steps/2,distance/2+14);
  for(let n=0;n<steps;n++){b.x+=sx;b.y+=sy;b.z+=sz;if(b.z<0||b.x<4||b.y<4||b.x>world.w-4||b.y>world.h-4)return true;
-  const piece=room.solid.find(o=>gapTo(o,b.x,b.y)<4&&b.z>=baseOf(o)-3&&b.z<=surfaceNear(o,b.x,b.y)+3);if(piece){if(piece.hp!==undefined)damageWall(room,piece);return true}
+  const piece=close.find(o=>gapTo(o,b.x,b.y)<4&&b.z>=baseOf(o)-3&&b.z<=surfaceNear(o,b.x,b.y)+3);if(piece){if(piece.hp!==undefined)damageWall(room,piece);return true}
   let victim;for(const p of room.players.values()){if(p.id!==b.owner&&p.alive&&at>p.inv&&Math.hypot(p.x-b.x,p.y-b.y)<RADIUS+5&&b.z>=p.z-4&&b.z<=p.z+BODY){victim=p;break}}
   if(victim){victim.hp=Math.max(0,victim.hp-SHOT_DAMAGE);if(victim.hp===0){victim.alive=false;victim.respawn=at+1800;victim.d++;const killer=room.players.get(b.owner);if(killer){killer.k++;killer.mats=Math.min(MATS_MAX,killer.mats+30)}broadcast(room,{type:'feed',text:(killer?killer.name:'UNKNOWN')+' ELIMINATED '+victim.name})}return true}}
  return false}
+// Anyone outside the safe circle is hurt; touching a chest opens it, and it restocks after a while.
+function islandRules(room,dt,at){
+ let age=(at-room.storm.start)/1000;if(age>=room.storm.plan.length){startStorm(room);age=0}
+ const circle=stormAt(room.storm.plan,age);
+ for(const p of room.players.values()){if(!p.alive)continue;if(Math.hypot(p.x-circle.x,p.y-circle.y)>circle.r){p.hp-=circle.dps*dt;if(p.hp<=0){p.hp=0;p.alive=false;p.respawn=at+1800;p.d++;broadcast(room,{type:'feed',text:'THE STORM ELIMINATED '+p.name})}}}
+ for(const[id,until]of room.chestOpen)if(at>=until){room.chestOpen.delete(id);broadcast(room,{type:'chest',id,open:false})}
+ for(const p of room.players.values()){if(!p.alive)continue;for(const c of room.map.chests){if(room.chestOpen.has(c.id)||Math.abs(p.z-c.z)>70||Math.hypot(p.x-c.x,p.y-c.y)>75)continue;
+  room.chestOpen.set(c.id,at+150000);const loot=rollLoot(Math.random,c.tier);p.mats=Math.min(MATS_MAX,p.mats+loot.wood);p.hp=Math.min(100,p.hp+loot.heal);broadcast(room,{type:'chest',id:c.id,open:true});send(p.ws,{type:'loot',wood:loot.wood,heal:loot.heal})}}}
 function tickRoom(room,dt,at){
+ if(room.island&&room.storm)islandRules(room,dt,at);
  for(const p of room.players.values()){
   if(!p.alive){if(at>=p.respawn){const s=spawn(room);p.x=s.x;p.y=s.y;p.z=0;p.vz=0;p.hp=100;p.alive=true;p.inv=at+1300;p.fire=false;p.dash=false;p.jump=false}continue}
   p.mats=Math.min(MATS_MAX,p.mats+MATS_REGEN*dt);
   // A hidden tab or locked phone stops sending: don't keep applying its last input.
   if(at-p.inputAt>INPUT_TIMEOUT){p.dx=0;p.dy=0;p.fire=false;p.dash=false;p.jump=false}
   if(p.dash&&at>=p.dashAt&&Math.hypot(p.dx,p.dy)>.1){p.dashAt=at+3000;p.dashUntil=at+135}p.dash=false;
-  const speed=at<p.dashUntil?760:SPEED;moveBody(p,p.dx*speed,p.dy*speed,dt,room.solid,room.map.world,RADIUS,room.heights&&p.jump);p.jump=false;
+  const speed=at<p.dashUntil?760:SPEED;moveBody(p,p.dx*speed,p.dy*speed,dt,nearbyPieces(room,p.x,p.y,speed*dt+90),room.map.world,RADIUS,room.heights&&p.jump);p.jump=false;
   if(p.fire&&at>=p.shotAt){p.shotAt=at+165;const b={x:p.x,y:p.y,z:p.z+MUZZLE,vx:Math.cos(p.angle)*SHOT_SPEED,vy:Math.sin(p.angle)*SHOT_SPEED,vz:p.slope*SHOT_SPEED,owner:p.id,ttl:.95};if(!flyBullet(room,b,29,at))room.bullets.push(b)}
  }
  for(let i=room.bullets.length-1;i>=0;i--){const b=room.bullets[i];b.ttl-=dt;if(b.ttl<=0||flyBullet(room,b,SHOT_SPEED*dt,at))room.bullets.splice(i,1)}
