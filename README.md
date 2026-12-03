@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.2.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.3.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -16,7 +16,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.2.0, 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.3.0, 2.0.0, 1.1.0 and 1.0.0.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -28,6 +28,15 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 - New password rooms open in a **waiting room**: guests press **Ready**, and the host presses **Start Match** (any time, even if not everyone is ready). Players who join later enter the running match directly.
 - v2.0.0 has no waiting-room screen: rooms it creates start immediately.
 - Switch between **third-person** (default, over the shoulder) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
+
+## Messaging: the FORTNITE gamer group chat
+
+The game can show a group chat from the owner's messaging app (<https://messaging-app-cby7.onrender.com>, repo `artogrulx/messaging-app`).
+
+- **Turning it on:** open **Settings** in the game and type your messaging **username and password**, then press **Turn on messaging**. You do this every time the game starts: the game saves **neither** (the sign-in token lives only in memory, and the password box is cleared the moment you press the button). The password is sent only to the messaging address shown in Settings, which must be `https://` (plain `http://` works only for a server on your own computer).
+- **The chat:** the **💬 Chat** button (or **Enter**) opens the **FORTNITE gamer** group; **Esc** closes it. New messages show as a badge and a toast while you play. The game only shows groups, not Everyone, direct chats or Verity.
+- **Who is in it:** only the owner decides, from `dashboard.html` in the messaging app (Groups card, **Edit people** on FORTNITE gamer, tick the accounts, **Save people**). Someone who is not in the group signs in fine but sees a note to ask the owner; removed or disabled people lose access on their next request.
+- Needs the messaging app's "groups v1" update (conversation ids below zero are groups, `kind: "group"` in `/api/sync`). Without it, messaging still signs in but shows the "not in the group yet" note.
 
 ## The island, the storm and chests
 
