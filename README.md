@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.4.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.5.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -16,7 +16,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.4.0, 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.5.0, 2.0.0, 1.1.0 and 1.0.0.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -28,6 +28,14 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 - New password rooms open in a **waiting room**: guests press **Ready**, and the host presses **Start Match** (any time, even if not everyone is ready). Players who join later enter the running match directly.
 - v2.0.0 has no waiting-room screen: rooms it creates start immediately.
 - Switch between **third-person** (default, over the shoulder) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
+
+## Music player
+
+- Press **🎵 Music** at the top of the game (or **M** to play and pause) to open the player: play, pause, previous, next, a position bar, volume, shuffle and repeat (all, one, off).
+- **Built-in songs:** four original tracks (Island Drift, Storm Warning, Tower Climb, Victory Lap) that the game makes itself from simple instruments (pad, bass, arpeggio, lead, drums) when you first play them, about two seconds each. No music files are downloaded or included.
+- **Your own songs:** press **+ Add my music** (or drop files on the player) to add MP3, OGG, WAV, M4A, FLAC or Opus files from your computer. They stay on this device only, in the browser's own storage, and come back next time; **remove** deletes one. Files over 80 MB are skipped, and you can keep up to 60.
+- Music never starts by itself: the browser only allows sound after you press play. It keeps playing while you play, and the volume is separate from the game's sound effects.
+- It also answers the keyboard media keys and your system's media controls where the browser supports them.
 
 ## Controllers
 
