@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.3.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.4.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -16,7 +16,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.3.0, 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.4.0, 2.0.0, 1.1.0 and 1.0.0.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -28,6 +28,14 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 - New password rooms open in a **waiting room**: guests press **Ready**, and the host presses **Start Match** (any time, even if not everyone is ready). Players who join later enter the running match directly.
 - v2.0.0 has no waiting-room screen: rooms it creates start immediately.
 - Switch between **third-person** (default, over the shoulder) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
+
+## Controllers
+
+- **Detector:** the **🎮** button at the top of the game, and the **Controller** section of **Settings**, list every connected controller (press any button on it so the browser shows it), say whether it is an Xbox, PlayStation (DualSense, DualShock 4), Switch or other pad, and whether it has the standard button layout.
+- **Xbox and other controllers:** every game function works through the browser: left stick move, right stick look, **A/Cross** jump, **B/Circle** build, **X/Square** or the touchpad click opens the chat, **Y/Triangle** or **R3** change view, **LB/L1** or D-pad left/right swap wall and ramp, **RB/R1** dash, **RT/R2** fire or place, **LT/L2** (hold) aim slowly, **Menu/Options** pause in solo. Vibration works on hits, shots, jumps, chests, eliminations and while you are in the storm. In Settings you can turn vibration off, change look speed and the stick dead zone (for drift), invert look up/down, and test the vibration.
+- **PlayStation extras (Chrome or Edge on a computer, WebHID):** press **Connect PlayStation features** once and choose your controller. After that the game uses the **light bar** (green, orange and red with your health, purple in the storm, cyan while building, white when a chat message arrives), the five **player LEDs** (health), the **mute LED** (unread chat), **adaptive triggers** (R2 pushes back like a gun, softer while building), stronger **vibration** straight through the controller, and **touchpad aiming** (swipe to look). Works with a DualSense over USB or Bluetooth; a DualShock 4 over USB gets the light bar and vibration. Controllers you allowed before reconnect by themselves. **Test vibration / light / trigger** buttons are in Settings. Disconnecting puts the controller back to normal.
+- **Linux:** the browser needs permission to open the controller. If connecting fails with a permission message, create `/etc/udev/rules.d/70-playstation.rules` containing `KERNEL=="hidraw*", ATTRS{idVendor}=="054c", MODE="0660", TAG+="uaccess"`, run `sudo udevadm control --reload-rules && sudo udevadm trigger`, then unplug and plug the controller in again. Close Steam or DS4Windows first if they are using it.
+- Nothing from the controller is saved except your Settings choices on this device.
 
 ## Messaging: the FORTNITE gamer group chat
 
