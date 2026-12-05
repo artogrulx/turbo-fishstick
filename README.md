@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.5.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.6.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -16,7 +16,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.5.0, 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.6.0, 3.5.0, 2.0.0, 1.1.0 and 1.0.0.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -28,6 +28,13 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 - New password rooms open in a **waiting room**: guests press **Ready**, and the host presses **Start Match** (any time, even if not everyone is ready). Players who join later enter the running match directly.
 - v2.0.0 has no waiting-room screen: rooms it creates start immediately.
 - Switch between **third-person** (default, over the shoulder) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
+
+## Big Screen (Steam Big Picture style)
+
+- Press the controller's **PS button** (Xbox: the **Guide** button), **F2** on the keyboard, or **🖥 BIG SCREEN** at the top to open a full-screen menu made for a controller. Press the same button again to close it. Solo matches pause while it is open and carry on when it closes.
+- **D-pad or left stick** moves, **✕ / A** selects, **○ / B** goes back, **LB / RB** change page. Pages: **Home**, **Play** (solo, create a room, join a room from the list), **Chat**, **Music** and **Controller** (vibration, look speed, dead zone, PlayStation features).
+- Anything that needs typing (player name, room name, passwords, chat messages, messaging sign-in) opens an **on-screen keyboard**: ✕ / A types, □ / X deletes, △ / Y is Shift, Options / Menu finishes, ○ / B cancels. Passwords show as dots and are not saved. A real keyboard works there too.
+- Your operating system may grab the PS button (Steam, GNOME and others do); if it never reaches the game, use F2 or the button at the top. Fullscreen, file pickers and PlayStation HID access always need a mouse click or key press first because the browser requires it.
 
 ## Music player
 
