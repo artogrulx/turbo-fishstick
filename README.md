@@ -31,6 +31,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 
 ## Launcher (always the newest version)
 
+- Each version is published under **Releases** on GitHub with the launcher and a standalone copy of the game attached.
 - [launcher.html](launcher.html) is a small file to keep on your computer or USB stick. Open it and it downloads the newest game from the server and runs it, so you never replace it after an update.
 - It keeps the last downloaded game in that browser and starts it when the server cannot be reached. On a computer that has never run it, you need internet the first time.
 - On Render's free plan a sleeping server can take about a minute to answer; **Play saved version** skips the wait.
