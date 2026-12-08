@@ -238,7 +238,8 @@ const server=http.createServer((req,res)=>{
   if(target==='/health'){data.players=data.onlinePlayers;data.rooms=data.roomCount}return reply(res,200,JSON.stringify(data),jsonType)
  }
  if(target==='/'||target==='/index.html')return reply(res,200,html('index.html'),'text/html; charset=utf-8');
- if(target==='/play'||target==='/game.html')return reply(res,200,gameHtml(req),'text/html; charset=utf-8');
+ // launcher.html fetches the game from a file on the player's computer, so this public page allows any origin.
+ if(target==='/play'||target==='/game.html')return reply(res,200,gameHtml(req),'text/html; charset=utf-8',{'Access-Control-Allow-Origin':'*'});
  if(target==='/download')return reply(res,200,gameHtml(req),'text/html; charset=utf-8',{'Content-Disposition':'attachment; filename="ridgeline-arena-v'+VERSION+'.html"'});
  if(target==='/versions/v2.0.0.html'||target==='/download/2.0.0')return reply(res,200,archivedHtml(req,'2.0.0'),'text/html; charset=utf-8',target.startsWith('/download')?{'Content-Disposition':'attachment; filename="ridgeline-arena-v2.0.0.html"'}:{});
  if(target==='/versions/v1.1.0.html'||target==='/download/1.1.0')return reply(res,200,archivedHtml(req,'1.1.0'),'text/html; charset=utf-8',target.startsWith('/download')?{'Content-Disposition':'attachment; filename="ridgeline-arena-v1.1.0.html"'}:{});

@@ -29,6 +29,13 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 - v2.0.0 has no waiting-room screen: rooms it creates start immediately.
 - Switch between **third-person** (default, over the shoulder) and **first-person** view with **T**, DualSense **Triangle**, or the view button. The choice is saved on the device.
 
+## Launcher (always the newest version)
+
+- [launcher.html](launcher.html) is a small file to keep on your computer or USB stick. Open it and it downloads the newest game from the server and runs it, so you never replace it after an update.
+- It keeps the last downloaded game in that browser and starts it when the server cannot be reached. On a computer that has never run it, you need internet the first time.
+- On Render's free plan a sleeping server can take about a minute to answer; **Play saved version** skips the wait.
+- It gets whatever the server is serving, so an update reaches it once Render has deployed that commit.
+
 ## Big Screen (Steam Big Picture style)
 
 - Press the controller's **PS button** (Xbox: the **Guide** button), **F2** on the keyboard, or **🖥 BIG SCREEN** at the top to open a full-screen menu made for a controller. Press the same button again to close it. Solo matches pause while it is open and carry on when it closes.

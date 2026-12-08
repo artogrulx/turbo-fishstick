@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ridgeline Arena — Launcher</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#2a3f9a,#10173a 70%);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}h1{font-style:italic;letter-spacing:1px;margin:0 0 6px}h1 span{color:#ffd23f}p{color:#bfd0ff;min-height:3em;max-width:440px;margin:14px auto}button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:8px;padding:12px 20px;margin:6px;background:#ffd23f;color:#10204a}button[hidden]{display:none}</style></head>
+<body><main><h1>RIDGELINE <span>ARENA</span></h1><p id="status" role="status">Getting the latest version…</p><button id="saved" type="button" hidden></button><button id="retry" type="button" hidden>Try again</button></main>
+<script>
+// Runs the newest game from the server, so this file never needs replacing. The last copy is kept for when you are offline.
+(()=>{
+const SERVER='https://turbo-fishstick-w2a7.onrender.com',KEY='ridgeline-launcher-game';
+const $=id=>document.getElementById(id),say=text=>{$('status').textContent=text};
+let started=false,slow=0,limit=0,request=null;
+// Only a whole game page is run or saved, never an error page or half a download.
+const isGame=text=>typeof text==='string'&&text.includes("const VERSION='")&&text.includes('RIDGELINE ARENA')&&/<\/html>\s*$/i.test(text);
+const versionOf=text=>(text.match(/const VERSION='([\d.]+)'/)||[])[1]||'';
+function savedGame(){try{const text=localStorage.getItem(KEY);return isGame(text)?text:null}catch{return null}}
+function run(text){if(started)return;started=true;clearTimeout(slow);clearTimeout(limit);request?.abort();document.open();document.write(text);document.close()}
+function offerSaved(){const text=savedGame();$('saved').hidden=!text;if(text)$('saved').textContent='Play saved version '+versionOf(text)+' now';return text}
+async function latest(){const mine=request=new AbortController();$('retry').hidden=true;say('Getting the latest version…');offerSaved();
+ slow=setTimeout(()=>say('The server is waking up. This can take about a minute…'),5000);limit=setTimeout(()=>mine.abort(),100000);
+ try{const reply=await fetch(SERVER+'/play',{cache:'no-store',signal:mine.signal});if(!reply.ok)throw Error('bad reply');const text=await reply.text();if(!isGame(text))throw Error('not the game');
+  if(started)return;try{localStorage.setItem(KEY,text)}catch{}run(text)}
+ catch{if(started)return;clearTimeout(slow);clearTimeout(limit);const text=offerSaved();
+  if(text){say('Could not reach the server. Starting your saved version '+versionOf(text)+'…');slow=setTimeout(()=>run(text),2000)}
+  else{say('Could not reach the server. Check your internet connection and try again.');$('retry').hidden=false}}}
+$('saved').addEventListener('click',()=>{const text=savedGame();if(text)run(text)});
+$('retry').addEventListener('click',latest);
+latest();
+})();
+</script>
+</body></html>
