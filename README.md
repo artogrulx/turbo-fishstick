@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.6.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.7.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -16,7 +16,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.6.0, 3.5.0, 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.7.0, 3.6.0, 3.5.0, 2.0.0, 1.1.0 and 1.0.0.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -27,7 +27,7 @@ A working **single-file 3D build-and-battle shooter** and a complete release web
 - The game opens in a **lobby** showing your fighter, with name entry, **Play Solo** and **Multiplayer** buttons.
 - New password rooms open in a **waiting room**: guests press **Ready**, and the host presses **Start Match** (any time, even if not everyone is ready). Players who join later enter the running match directly.
 - v2.0.0 has no waiting-room screen: rooms it creates start immediately.
-- Switch between **third-person** (default, over the shoulder) and **first-person** view with **V**, DualSense **Triangle**, or the view button. The choice is saved on the device.
+- Switch between **third-person** (default, over the shoulder) and **first-person** view with **T**, DualSense **Triangle**, or the view button. The choice is saved on the device.
 
 ## Big Screen (Steam Big Picture style)
 
@@ -76,6 +76,9 @@ The game can show a group chat from the owner's messaging app (<https://messagin
 
 ## Building and the big map
 
+- **Z** wall, **X** floor, **C** ramp, **V** roof (press the same key again to get your gun back). On a controller, **Circle / B** enters build mode and **L1 / LB** or **D-pad left/right** changes the piece. Floors and roofs cost 10 materials like walls; you can walk under them, stand on them, and build on top of them. Walk up a ramp and press **X** to continue with a floor at the same height.
+- Fighters are drawn as **3D box characters** that turn with the way they face, with lit sides.
+
 - Rooms made by 3.1.0 use a map about four times the classic size (3600×2400).
 - Press **Q** (DualSense **Circle**, or the **Build** button) for build mode, then shoot to place a wall on the grid in front of you. A blue preview shows the spot; red means it can't go there.
 - Walls block movement and bullets and break after four hits. Each costs 10 materials. You start with 100, regain 5 per second up to 200, and get 30 per elimination.
@@ -102,10 +105,12 @@ The game can show a group chat from the owner's messaging app (<https://messagin
 | Mouse (click arena to capture) | Look around and aim up or down; click/hold to shoot |
 | Shift | Dash |
 | P | Pause or resume offline solo |
-| V | Switch between third-person and first-person view |
+| T | Switch between third-person and first-person view |
 | Space | Jump |
-| Q or B | Wall build mode on/off; click to place |
-| E | Ramp build mode on/off; click to place |
+| Z (or Q, B) | Wall build mode on/off; click to place |
+| X | Floor: a platform one level up, in the square ahead |
+| C (or E) | Ramp build mode on/off; click to place |
+| V | Roof: a cover over the square you stand in |
 | PS5 DualSense left stick / right stick | Move / look |
 | PS5 DualSense R2 / Cross / R1 / Options | Shoot or build / jump / dash / pause solo |
 | PS5 DualSense Triangle | Switch view |

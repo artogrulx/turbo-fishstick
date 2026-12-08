@@ -18,7 +18,7 @@ const SPAWNS=[[110,130],[1690,980],[1650,130],[125,955],[910,345],[895,1020],[20
 const MAX_PLAYERS=12, MAX_ROOMS=50, RADIUS=19, SPEED=265, SHOT_SPEED=760;
 const INPUT_TIMEOUT=500; // ms; clients send input about every 50 ms
 // Building, height and big-map rules. The server and the game keep identical copies.
-const CELL=120,WALL_T=12,WALL_COST=10,MATS_START=100,MATS_MAX=300,MATS_REGEN=5;
+const CELL=120,WALL_T=12,FLOOR_T=12,WALL_COST=10,MATS_START=100,MATS_MAX=300,MATS_REGEN=5;
 // Heights: a fighter is BODY tall, walls and ramps rise one LEVEL, map buildings are SOLID tall.
 const BODY=104,MUZZLE=58,LEVEL=130,SOLID=145,EDGE=176,STEP=34,GRAVITY=900,JUMP_SPEED=390,MAX_BASE=LEVEL*2;
 // The big map is the classic arena mirrored into four quarters, with a few landmarks between them.
@@ -54,18 +54,19 @@ function rayHit(pieces,x,y,z,angle,slope,max){const dx=Math.cos(angle),dy=Math.s
   keep(z+slope*lo-topAt(o,x+dx*lo,y+dy*lo),z+slope*hi-topAt(o,x+dx*hi,y+dy*hi));if(lo>hi)continue;keep(baseOf(o)-z-slope*lo,baseOf(o)-z-slope*hi);if(lo>hi)continue;
   if(lo<dist){dist=lo;piece=o}}
  return{dist,piece}}
-// Where a new piece goes: walls on the next grid line ahead, ramps in the next square ahead, on the level you stand on.
+// Where a new piece goes: walls on the next grid line ahead, ramps and floors in the next square ahead, a roof over the square you stand in. A floor or roof is a thin slab whose top is lv.
 function buildSpot(x,y,z,angle,kind,builds){const dx=Math.cos(angle),dy=Math.sin(angle),upright=Math.abs(dx)>=Math.abs(dy),sign=(upright?dx:dy)>0?1:-1,dir=upright?(sign>0?0:2):(sign>0?1:3),along=upright?x:y;
  // Standing on a ramp and facing up it, the next piece starts where that ramp ends.
  const under=builds.find(b=>b.kind==='ramp'&&b.dir===dir&&gapTo(b,x,y)===0&&Math.abs(topAt(b,x,y)-z)<STEP),base=under?under.z+LEVEL:Math.max(0,Math.floor((z+30)/LEVEL)*LEVEL);
- let s;if(kind==='ramp'){const cx=Math.floor(x/CELL)+(upright?sign:0),cy=Math.floor(y/CELL)+(upright?0:sign);s={kind:'ramp',dir,x:cx*CELL,y:cy*CELL,w:CELL,h:CELL,z:base}}
+ let s;if(kind==='floor'||kind==='roof'){const stand=builds.find(b=>b.lv!==undefined&&gapTo(b,x,y)===0&&Math.abs(b.top-z)<STEP),lv=kind==='roof'?(stand?stand.lv:base)+LEVEL:stand?stand.lv:under?base:base+LEVEL,cx=Math.floor(x/CELL)+(kind==='floor'&&upright?sign:0),cy=Math.floor(y/CELL)+(kind==='floor'&&!upright?sign:0);s={kind,x:cx*CELL,y:cy*CELL,w:CELL,h:CELL,z:lv-FLOOR_T,top:lv,lv,sup:lv-LEVEL}}
+ else if(kind==='ramp'){const cx=Math.floor(x/CELL)+(upright?sign:0),cy=Math.floor(y/CELL)+(upright?0:sign);s={kind:'ramp',dir,x:cx*CELL,y:cy*CELL,w:CELL,h:CELL,z:base}}
  else{let line=sign>0?Math.floor(along/CELL)+1:Math.ceil(along/CELL)-1;if(Math.abs(line*CELL-along)<30)line+=sign;const cell=Math.floor((upright?y:x)/CELL)*CELL,at=line*CELL-WALL_T/2;s=upright?{kind:'wall',x:at,y:cell,w:WALL_T,h:CELL,z:base}:{kind:'wall',x:cell,y:at,w:CELL,h:WALL_T,z:base}}
  s.id=s.kind+':'+s.x+','+s.y+','+s.w+','+s.z;return s}
 // A piece must be in the arena, not already there, clear of fighters, and resting on the ground or on something.
-function canPlace(world,solid,spot,builds,actors){const cx=spot.x+spot.w/2,cy=spot.y+spot.h/2,base=spot.z;
+function canPlace(world,solid,spot,builds,actors){const cx=spot.x+spot.w/2,cy=spot.y+spot.h/2,base=spot.sup??spot.z;
  const touching=o=>o.x<=spot.x+spot.w+8&&o.x+o.w>=spot.x-8&&o.y<=spot.y+spot.h+8&&o.y+o.h>=spot.y-8;
  return cx>0&&cy>0&&cx<world.w&&cy<world.h&&base<=MAX_BASE&&!builds.some(b=>b.id===spot.id)&&!(base<SOLID-STEP&&solid.some(o=>cx>o.x&&cx<o.x+o.w&&cy>o.y&&cy<o.y+o.h))
-  &&(base===0||solid.some(o=>touching(o)&&(o.top??SOLID)>=base-1&&(baseOf(o)<base||o.roof))||builds.some(b=>b.z<base&&b.z+LEVEL>=base-1&&touching(b)))&&!actors.some(a=>bumps(spot,a.x,a.y,a.z||0,19))}
+  &&(base===0||solid.some(o=>touching(o)&&(o.top??SOLID)>=base-1&&(baseOf(o)<base||o.roof))||builds.some(b=>b.z<base&&(b.top??b.z+LEVEL)>=base-1&&touching(b))||spot.lv!==undefined&&builds.some(b=>touching(b)&&(b.lv===spot.lv||b.kind==='ramp'&&b.z+LEVEL===spot.lv)))&&!actors.some(a=>bumps(spot,a.x,a.y,a.z||0,19))}
 // ---- Island map: a very big map surrounded by sea, with towns, towers and chests ----
 function mulberry32(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
 // How far inside the shore a point is (negative = on land). The island is a rounded rectangle.
@@ -106,7 +107,7 @@ function piecesNear(index,x,y,r){const c=index.cell,out=[],seen=new Set();for(le
 const CLASSIC={world:WORLD,obstacles:OBSTACLES,spawns:SPAWNS}, BIG=bigMap(OBSTACLES,SPAWNS);
 const ROOM_WALLS=240, PLAYER_WALLS=40, SHOT_DAMAGE=27;
 const rooms=new Map(), since=Date.now();
-const VERSION='3.6.0';
+const VERSION='3.7.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
@@ -134,13 +135,13 @@ function leave(ws){if(!ws.player)return;const room=rooms.get(ws.room),p=ws.playe
  // Older clients have no Start button, so don't leave them waiting forever.
  if(abandoned)startMatch(room);else snapshot(room)}}
 function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.island?undefined:room.map.obstacles,mapSeed:room.island?room.map.seed:undefined,island:room.island,build:room.building,jump:room.heights,version:VERSION,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});if(room.island){send(ws,{type:'chests',open:[...room.chestOpen.keys()]});if(room.storm)send(ws,{type:'storm',seed:room.storm.seed,age:(now()-room.storm.start)/1000})}broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
-const publicWall=b=>({id:b.id,kind:b.kind,dir:b.dir,x:b.x,y:b.y,z:b.z,w:b.w,h:b.h,hp:b.hp});
+const publicWall=b=>({id:b.id,kind:b.kind,dir:b.dir,x:b.x,y:b.y,z:b.z,w:b.w,h:b.h,top:b.top,lv:b.lv,hp:b.hp});
 // Wall updates are sent directly, never skipped, so every player keeps the same walls.
 function flushWalls(room){if(!room.changed.size)return;const set=[],gone=[];for(const id of room.changed){const b=room.builds.get(id);if(b)set.push(publicWall(b));else gone.push(id)}room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',set,gone})}
 function removeWall(room,id){room.builds.delete(id);room.changed.add(id)}
 function damageWall(room,wall){wall.hp-=SHOT_DAMAGE;if(wall.hp<=0)removeWall(room,wall.id);else room.changed.add(wall.id)}
 function build(ws,data){const p=ws.player,room=p&&rooms.get(ws.room),at=now();if(!room||!room.building||room.status!=='playing'||!p.alive||at<p.buildAt||!Number.isFinite(data.angle))return;p.buildAt=at+150;
- const pieces=[...room.builds.values()],kind=data.piece==='ramp'&&room.heights?'ramp':'wall',spot=buildSpot(p.x,p.y,p.z,data.angle,kind,pieces);
+ const pieces=[...room.builds.values()],kind=['ramp','floor','roof'].includes(data.piece)&&room.heights?data.piece:'wall',spot=buildSpot(p.x,p.y,p.z,data.angle,kind,pieces);
  if(p.mats<WALL_COST||!canPlace(room.map.world,piecesNear(indexOf(room.map),spot.x+spot.w/2,spot.y+spot.h/2,320),spot,pieces,[...room.players.values()].filter(o=>o.alive)))return;
  const own=pieces.filter(b=>b.owner===p.id);if(own.length>=PLAYER_WALLS)removeWall(room,own[0].id);else if(pieces.length>=ROOM_WALLS)removeWall(room,pieces[0].id);
  p.mats-=WALL_COST;room.builds.set(spot.id,{...spot,hp:100,owner:p.id});room.changed.add(spot.id)}
@@ -166,7 +167,7 @@ function joinRoom(ws,data){
  const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  let room=rooms.get(code);
  // 2.0.0 and newer clients use password rooms; only the 2D releases create legacy ones.
- const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
+ const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','3.6.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
  if(!room&&legacyRequest&&code){
    if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'Room limit reached.'});
    room={code,status:'playing',building:false,heights:false,island:false,map:CLASSIC,chestOpen:new Map(),storm:null,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
