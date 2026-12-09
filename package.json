@@ -1,6 +1,6 @@
 {
   "name": "ridgeline-arena",
-  "version": "3.8.0",
+  "version": "3.8.1",
   "private": true,
   "description": "Self-contained HTML 3D shooter with a huge island, closing storm, chests, building, ramps and jumping, password-protected Render multiplayer rooms and older-version archive",
   "main": "server.js",
