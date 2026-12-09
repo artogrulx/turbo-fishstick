@@ -2,6 +2,13 @@
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
+## Play online
+
+- Website on GitHub Pages: https://artogrulx.github.io/turbo-fishstick/
+- Website on Render (also runs multiplayer): https://turbo-fishstick-w2a7.onrender.com/
+
+The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pages.yml) on every push to `main`. It is plain files, so rooms and player counts still come from the Render server.
+
 ## Files
 
 - `public/game.html`: the single playable 3D HTML file. Solo play works offline from a local file, provided the device/browser allows local HTML.
