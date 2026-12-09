@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.7.1 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.8.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -23,7 +23,7 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.7.1, 3.6.0, 3.5.0, 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.8.0, 3.6.0, 3.5.0, 2.0.0, 1.1.0 and 1.0.0.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -61,6 +61,14 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 
 ## Controllers
 
+### PlayStation extras (press Connect once)
+
+- **Light bar:** health colour, a flash for each shot and hit, rainbow on an elimination, gold sparkle for a chest, a heartbeat at low health, lightning in the storm, a colour for each building piece, and it beats along with the music when you are not in a match.
+- **Adaptive triggers (DualSense):** a click for the rifle that turns into a buzz while firing, a heavy click for the sniper, a different pull for wall, floor, ramp and roof, a locked trigger with no materials, and a heartbeat on L2 at low health.
+- **Rumble patterns:** drumroll for chests, fanfare for eliminations, heartbeat, a thunk when a piece is placed.
+- **Motion aim:** hold **L2** and tilt or turn the controller (or switch on "all the time" in the controller settings).
+- **Dance:** shake the controller hard, or press **G**. Only you see your dance. The **🎉 PARTY** button shows off every effect.
+
 - **Detector:** the **🎮** button at the top of the game, and the **Controller** section of **Settings**, list every connected controller (press any button on it so the browser shows it), say whether it is an Xbox, PlayStation (DualSense, DualShock 4), Switch or other pad, and whether it has the standard button layout.
 - **Xbox and other controllers:** every game function works through the browser: left stick move, right stick look, **A/Cross** jump, **B/Circle** build, **X/Square** or the touchpad click opens the chat, **Y/Triangle** or **R3** change view, **LB/L1** or D-pad left/right swap wall and ramp, **RB/R1** dash, **RT/R2** fire or place, **LT/L2** (hold) aim slowly, **Menu/Options** pause in solo. Vibration works on hits, shots, jumps, chests, eliminations and while you are in the storm. In Settings you can turn vibration off, change look speed and the stick dead zone (for drift), invert look up/down, and test the vibration.
 - **PlayStation extras (Chrome or Edge on a computer, WebHID):** press **Connect PlayStation features** once and choose your controller. After that the game uses the **light bar** (green, orange and red with your health, purple in the storm, cyan while building, white when a chat message arrives), the five **player LEDs** (health), the **mute LED** (unread chat), **adaptive triggers** (R2 pushes back like a gun, softer while building), stronger **vibration** straight through the controller, and **touchpad aiming** (swipe to look). Works with a DualSense over USB or Bluetooth; a DualShock 4 over USB gets the light bar and vibration. Controllers you allowed before reconnect by themselves. **Test vibration / light / trigger** buttons are in Settings. Disconnecting puts the controller back to normal.
@@ -88,6 +96,12 @@ The game can show a group chat from the owner's messaging app (<https://messagin
 
 - The buttons at the top of the game switch between the 3D game and the original 2D game (v1.1.0), both inside the same HTML file. Switching to 2D leaves any 3D match.
 - The 2D game inside `public/game.html` is a base64 copy of `public/versions/v1.1.0.html`. If that file changes, update the copy too.
+
+## Sniper
+
+- **2** takes out the sniper rifle, **1** goes back (also the mouse wheel, D-pad up, or the weapon button at the top).
+- Hold **right click** or **L2** to look through the 3x scope; on touch screens use **SCOPE**.
+- A shot lands instantly, reaches about four times as far as the rifle, does **70** damage, and a **headshot** takes a full-health player out. It needs 1.3 seconds to reload, shown by the bar in the scope. Walls stop it.
 
 ## Building and the big map
 
@@ -121,6 +135,9 @@ The game can show a group chat from the owner's messaging app (<https://messagin
 | Shift | Dash |
 | P | Pause or resume offline solo |
 | T | Switch between third-person and first-person view |
+| 1 / 2 (or mouse wheel) | Rifle / sniper |
+| Hold right click | Sniper scope |
+| G | Dance |
 | Space | Jump |
 | Z (or Q, B) | Wall build mode on/off; click to place |
 | X | Floor: a platform one level up, in the square ahead |

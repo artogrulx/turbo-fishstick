@@ -21,6 +21,8 @@ const INPUT_TIMEOUT=500; // ms; clients send input about every 50 ms
 const CELL=120,WALL_T=12,FLOOR_T=12,WALL_COST=10,MATS_START=100,MATS_MAX=300,MATS_REGEN=5;
 // Heights: a fighter is BODY tall, walls and ramps rise one LEVEL, map buildings are SOLID tall.
 const BODY=104,MUZZLE=58,LEVEL=130,SOLID=145,EDGE=176,STEP=34,GRAVITY=900,JUMP_SPEED=390,MAX_BASE=LEVEL*2;
+// The sniper rifle: slow, instant and far. A hit at headAt or higher above the feet is a headshot.
+const SNIPER={wait:1300,damage:70,head:150,headAt:80,range:2900,wall:60};
 // The big map is the classic arena mirrored into four quarters, with a few landmarks between them.
 function bigMap(blocks,points){const out={world:{w:3600,h:2400},obstacles:[],spawns:[]};for(const[qx,qy,fx,fy]of[[0,0,false,false],[1800,0,true,false],[0,1300,false,true],[1800,1300,true,true]]){for(const o of blocks)out.obstacles.push({x:qx+(fx?1800-o.x-o.w:o.x),y:qy+(fy?1100-o.y-o.h:o.y),w:o.w,h:o.h});for(const[x,y]of points)out.spawns.push([qx+(fx?1800-x:x),qy+(fy?1100-y:y)])}out.obstacles.push({x:1720,y:1120,w:160,h:160},{x:560,y:1170,w:260,h:60},{x:2780,y:1170,w:260,h:60});return out}
 const baseOf=o=>o.z||0;
@@ -107,7 +109,7 @@ function piecesNear(index,x,y,r){const c=index.cell,out=[],seen=new Set();for(le
 const CLASSIC={world:WORLD,obstacles:OBSTACLES,spawns:SPAWNS}, BIG=bigMap(OBSTACLES,SPAWNS);
 const ROOM_WALLS=240, PLAYER_WALLS=40, SHOT_DAMAGE=27;
 const rooms=new Map(), since=Date.now();
-const VERSION='3.7.1';
+const VERSION='3.8.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
@@ -125,8 +127,8 @@ function spawn(room){const{world,spawns}=room.map,circle=stormNow(room),apart=wo
  if(circle&&circle.r<2000)for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*circle.r*.9,x=circle.x+Math.cos(a)*d,y=circle.y+Math.sin(a)*d;if(clear(x,y))return{x,y}}
  for(let i=0;i<60;i++){const s=spawns[Math.floor(Math.random()*spawns.length)],spread=world.island?60:130,x=s[0]+(Math.random()-.5)*spread,y=s[1]+(Math.random()-.5)*spread;if(clear(x,y))return{x:clamp(x,RADIUS,world.w-RADIUS),y:clamp(y,RADIUS,world.h-RADIUS)}}
  return{x:spawns[0][0],y:spawns[0][1]}}
-function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,z:0,vz:0,jump:false,slope:0,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,inputAt:0,ready:false,lobbyAware:false,mats:MATS_START,buildAt:0,ws}}
-function publicPlayer(p){return{id:p.id,name:p.name,x:Math.round(p.x),y:Math.round(p.y),z:Math.round(p.z),air:p.vz!==0,angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv,ready:p.ready,mats:Math.floor(p.mats)}}
+function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,z:0,vz:0,jump:false,slope:0,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,inputAt:0,ready:false,weapon:'rifle',snipeAt:0,snipeWanted:false,lobbyAware:false,mats:MATS_START,buildAt:0,ws}}
+function publicPlayer(p){return{id:p.id,name:p.name,x:Math.round(p.x),y:Math.round(p.y),z:Math.round(p.z),air:p.vz!==0,angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv,ready:p.ready,weapon:p.weapon,mats:Math.floor(p.mats)}}
 function publicRoom(room){return{code:room.code,host:room.hostName,players:room.players.size,maxPlayers:MAX_PLAYERS,locked:!room.legacy,legacy:room.legacy,status:room.status,build:room.building,jump:room.heights,island:room.island,createdAt:room.born}}
 function roomList(){return[...rooms.values()].filter(r=>!r.legacy).map(publicRoom).sort((a,b)=>b.players-a.players||a.code.localeCompare(b.code))}
 function broadcast(room,data){const payload=JSON.stringify(data);for(const p of room.players.values())if(p.ws.readyState===WebSocket.OPEN&&p.ws.bufferedAmount<65536)try{p.ws.send(payload)}catch{}}
@@ -134,18 +136,18 @@ function snapshot(room){broadcast(room,{type:'snapshot',status:room.status,hostI
 function leave(ws){if(!ws.player)return;const room=rooms.get(ws.room),p=ws.player;ws.player=null;ws.room=null;if(!room)return;room.players.delete(p.id);if(room.players.size===0){rooms.delete(room.code)}else{let abandoned=false;if(room.hostId===p.id){const others=[...room.players.values()],next=others.find(o=>o.lobbyAware)||others[0];room.hostId=next.id;room.hostName=next.name;abandoned=room.status==='lobby'&&!next.lobbyAware}broadcast(room,{type:'feed',text:p.name+' LEFT THE ARENA'});
  // Older clients have no Start button, so don't leave them waiting forever.
  if(abandoned)startMatch(room);else snapshot(room)}}
-function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.island?undefined:room.map.obstacles,mapSeed:room.island?room.map.seed:undefined,island:room.island,build:room.building,jump:room.heights,version:VERSION,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});if(room.island){send(ws,{type:'chests',open:[...room.chestOpen.keys()]});if(room.storm)send(ws,{type:'storm',seed:room.storm.seed,age:(now()-room.storm.start)/1000})}broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
+function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.island?undefined:room.map.obstacles,mapSeed:room.island?room.map.seed:undefined,island:room.island,build:room.building,jump:room.heights,version:VERSION,snipe:true,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});if(room.island){send(ws,{type:'chests',open:[...room.chestOpen.keys()]});if(room.storm)send(ws,{type:'storm',seed:room.storm.seed,age:(now()-room.storm.start)/1000})}broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
 const publicWall=b=>({id:b.id,kind:b.kind,dir:b.dir,x:b.x,y:b.y,z:b.z,w:b.w,h:b.h,top:b.top,lv:b.lv,hp:b.hp});
 // Wall updates are sent directly, never skipped, so every player keeps the same walls.
 function flushWalls(room){if(!room.changed.size)return;const set=[],gone=[];for(const id of room.changed){const b=room.builds.get(id);if(b)set.push(publicWall(b));else gone.push(id)}room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',set,gone})}
 function removeWall(room,id){room.builds.delete(id);room.changed.add(id)}
-function damageWall(room,wall){wall.hp-=SHOT_DAMAGE;if(wall.hp<=0)removeWall(room,wall.id);else room.changed.add(wall.id)}
+function damageWall(room,wall,amount=SHOT_DAMAGE){wall.hp-=amount;if(wall.hp<=0)removeWall(room,wall.id);else room.changed.add(wall.id)}
 function build(ws,data){const p=ws.player,room=p&&rooms.get(ws.room),at=now();if(!room||!room.building||room.status!=='playing'||!p.alive||at<p.buildAt||!Number.isFinite(data.angle))return;p.buildAt=at+150;
  const pieces=[...room.builds.values()],kind=['ramp','floor','roof'].includes(data.piece)&&room.heights?data.piece:'wall',spot=buildSpot(p.x,p.y,p.z,data.angle,kind,pieces);
  if(p.mats<WALL_COST||!canPlace(room.map.world,piecesNear(indexOf(room.map),spot.x+spot.w/2,spot.y+spot.h/2,320),spot,pieces,[...room.players.values()].filter(o=>o.alive)))return;
  const own=pieces.filter(b=>b.owner===p.id);if(own.length>=PLAYER_WALLS)removeWall(room,own[0].id);else if(pieces.length>=ROOM_WALLS)removeWall(room,pieces[0].id);
  p.mats-=WALL_COST;room.builds.set(spot.id,{...spot,hp:100,owner:p.id});room.changed.add(spot.id)}
-function startMatch(room){room.status='playing';room.bullets=[];room.builds.clear();room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',all:[]});if(room.island){room.chestOpen.clear();startStorm(room);for(const p of room.players.values())send(p.ws,{type:'chests',open:[]})}for(const p of room.players.values()){const s=spawn(room);Object.assign(p,{x:s.x,y:s.y,z:0,vz:0,jump:false,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,ready:false,mats:MATS_START,buildAt:0})}broadcast(room,{type:'feed',text:'MATCH STARTED'});snapshot(room)}
+function startMatch(room){room.status='playing';room.bullets=[];room.builds.clear();room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',all:[]});if(room.island){room.chestOpen.clear();startStorm(room);for(const p of room.players.values())send(p.ws,{type:'chests',open:[]})}for(const p of room.players.values()){const s=spawn(room);Object.assign(p,{x:s.x,y:s.y,z:0,vz:0,jump:false,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,snipeAt:0,snipeWanted:false,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,ready:false,mats:MATS_START,buildAt:0})}broadcast(room,{type:'feed',text:'MATCH STARTED'});snapshot(room)}
 function ready(ws,data){const p=ws.player,room=p&&rooms.get(ws.room);if(!room||room.status!=='lobby'||!ws.bucket.consume())return;p.ready=data.ready===true;snapshot(room)}
 function start(ws){const p=ws.player,room=p&&rooms.get(ws.room);if(!room||room.status!=='lobby')return;if(room.hostId!==p.id)return send(ws,{type:'error',message:'Only the host can start the match.'});startMatch(room)}
 function createRoom(ws,data){
@@ -167,7 +169,7 @@ function joinRoom(ws,data){
  const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  let room=rooms.get(code);
  // 2.0.0 and newer clients use password rooms; only the 2D releases create legacy ones.
- const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','3.6.0','3.7.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
+ const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','3.6.0','3.7.0','3.7.1',VERSION].includes(data.clientVersion)&&data.password===undefined;
  if(!room&&legacyRequest&&code){
    if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'Room limit reached.'});
    room={code,status:'playing',building:false,heights:false,island:false,map:CLASSIC,chestOpen:new Map(),storm:null,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
@@ -185,14 +187,16 @@ function joinRoom(ws,data){
  if(room.building&&data.build!==true)return send(ws,{type:'error',message:'This room has building. Reload or download the latest game to join.'});
  enter(ws,room,name,data.lobby===true);
 }
-function input(ws,data){const p=ws.player;if(!p||!p.alive||rooms.get(ws.room)?.status==='lobby'||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.dash=p.dash||data.dash===true;p.jump=p.jump||data.jump===true;p.slope=Number.isFinite(data.slope)&&rooms.get(ws.room).heights?clamp(data.slope,-1,1):0;p.inputAt=now()}
+function input(ws,data){const p=ws.player;if(!p||!p.alive||rooms.get(ws.room)?.status==='lobby'||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.weapon=data.weapon==='sniper'?'sniper':'rifle';if(p.weapon==='sniper'&&p.fire)p.snipeWanted=true;p.dash=p.dash||data.dash===true;p.jump=p.jump||data.jump===true;p.slope=Number.isFinite(data.slope)&&rooms.get(ws.room).heights?clamp(data.slope,-1,1):0;p.inputAt=now()}
 // Bullets move in short steps so they can't skip through a thin wall. Returns true when the bullet is used up.
 function flyBullet(room,b,distance,at){const steps=Math.ceil(distance/6),sx=b.vx/SHOT_SPEED*distance/steps,sy=b.vy/SHOT_SPEED*distance/steps,sz=b.vz/SHOT_SPEED*distance/steps,{world}=room.map,close=nearbyPieces(room,b.x+sx*steps/2,b.y+sy*steps/2,distance/2+14);
  for(let n=0;n<steps;n++){b.x+=sx;b.y+=sy;b.z+=sz;if(b.z<0||b.x<4||b.y<4||b.x>world.w-4||b.y>world.h-4)return true;
-  const piece=close.find(o=>gapTo(o,b.x,b.y)<4&&b.z>=baseOf(o)-3&&b.z<=surfaceNear(o,b.x,b.y)+3);if(piece){if(piece.hp!==undefined)damageWall(room,piece);return true}
+  const piece=close.find(o=>gapTo(o,b.x,b.y)<4&&b.z>=baseOf(o)-3&&b.z<=surfaceNear(o,b.x,b.y)+3);if(piece){if(piece.hp!==undefined)damageWall(room,piece,b.sniper?SNIPER.wall:SHOT_DAMAGE);return true}
   let victim;for(const p of room.players.values()){if(p.id!==b.owner&&p.alive&&at>p.inv&&Math.hypot(p.x-b.x,p.y-b.y)<RADIUS+5&&b.z>=p.z-4&&b.z<=p.z+BODY){victim=p;break}}
-  if(victim){victim.hp=Math.max(0,victim.hp-SHOT_DAMAGE);if(victim.hp===0){victim.alive=false;victim.respawn=at+1800;victim.d++;const killer=room.players.get(b.owner);if(killer){killer.k++;killer.mats=Math.min(MATS_MAX,killer.mats+30)}broadcast(room,{type:'feed',text:(killer?killer.name:'UNKNOWN')+' ELIMINATED '+victim.name})}return true}}
+  if(victim){const head=!!b.sniper&&b.z>=victim.z+SNIPER.headAt;victim.hp=Math.max(0,victim.hp-(b.sniper?head?SNIPER.head:SNIPER.damage:SHOT_DAMAGE));if(victim.hp===0){victim.alive=false;victim.respawn=at+1800;victim.d++;const killer=room.players.get(b.owner);if(killer){killer.k++;killer.mats=Math.min(MATS_MAX,killer.mats+30)}broadcast(room,{type:'feed',text:(killer?killer.name:'UNKNOWN')+(head?' HEADSHOT ':b.sniper?' SNIPED ':' ELIMINATED ')+victim.name})}return true}}
  return false}
+// A sniper shot lands the moment it is fired; everyone is told its path so they can see the streak.
+function snipe(room,p,at){p.snipeAt=at+SNIPER.wait;const b={x:p.x,y:p.y,z:p.z+MUZZLE,vx:Math.cos(p.angle)*SHOT_SPEED,vy:Math.sin(p.angle)*SHOT_SPEED,vz:p.slope*SHOT_SPEED,owner:p.id,sniper:true},from=[Math.round(b.x),Math.round(b.y),Math.round(b.z)];flyBullet(room,b,SNIPER.range,at);broadcast(room,{type:'tracer',owner:p.id,from,to:[Math.round(b.x),Math.round(b.y),Math.round(b.z)]})}
 // Anyone outside the safe circle is hurt; touching a chest opens it, and it restocks after a while.
 function islandRules(room,dt,at){
  let age=(at-room.storm.start)/1000;if(age>=room.storm.plan.length){startStorm(room);age=0}
@@ -210,7 +214,8 @@ function tickRoom(room,dt,at){
   if(at-p.inputAt>INPUT_TIMEOUT){p.dx=0;p.dy=0;p.fire=false;p.dash=false;p.jump=false}
   if(p.dash&&at>=p.dashAt&&Math.hypot(p.dx,p.dy)>.1){p.dashAt=at+3000;p.dashUntil=at+135}p.dash=false;
   const speed=at<p.dashUntil?760:SPEED;moveBody(p,p.dx*speed,p.dy*speed,dt,nearbyPieces(room,p.x,p.y,speed*dt+90),room.map.world,RADIUS,room.heights&&p.jump);p.jump=false;
-  if(p.fire&&at>=p.shotAt){p.shotAt=at+165;const b={x:p.x,y:p.y,z:p.z+MUZZLE,vx:Math.cos(p.angle)*SHOT_SPEED,vy:Math.sin(p.angle)*SHOT_SPEED,vz:p.slope*SHOT_SPEED,owner:p.id,ttl:.95};if(!flyBullet(room,b,29,at))room.bullets.push(b)}
+  if(p.weapon==='sniper'){if((p.fire||p.snipeWanted)&&at>=p.snipeAt)snipe(room,p,at);p.snipeWanted=false}
+  else if(p.fire&&at>=p.shotAt){p.shotAt=at+165;const b={x:p.x,y:p.y,z:p.z+MUZZLE,vx:Math.cos(p.angle)*SHOT_SPEED,vy:Math.sin(p.angle)*SHOT_SPEED,vz:p.slope*SHOT_SPEED,owner:p.id,ttl:.95};if(!flyBullet(room,b,29,at))room.bullets.push(b)}
  }
  for(let i=room.bullets.length-1;i>=0;i--){const b=room.bullets[i];b.ttl-=dt;if(b.ttl<=0||flyBullet(room,b,SHOT_SPEED*dt,at))room.bullets.splice(i,1)}
  if(room.bullets.length>550)room.bullets.splice(0,room.bullets.length-550)
