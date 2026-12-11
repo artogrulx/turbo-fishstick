@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.9.1 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.10.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -58,6 +58,13 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Your own songs:** press **+ Add my music** (or drop files on the player) to add MP3, OGG, WAV, M4A, FLAC or Opus files from your computer. They stay on this device only, in the browser's own storage, and come back next time; **remove** deletes one. Files over 80 MB are skipped, and you can keep up to 60.
 - Music never starts by itself: the browser only allows sound after you press play. It keeps playing while you play, and the volume is separate from the game's sound effects.
 - It also answers the keyboard media keys and your system's media controls where the browser supports them.
+
+## Fun extras
+
+- **Kill streaks:** every elimination pops a banner. Quick back-to-back kills give DOUBLE, TRIPLE, QUAD and MEGA KILL; streaks give KILLING SPREE (3), RAMPAGE (5), UNSTOPPABLE (7) and GODLIKE (10), with confetti, a rising chime and controller or phone buzz. Works in solo and online.
+- **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
+- **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
+- **MADE BY ART.A!** shows on the start screen, the launcher and the website.
 
 ## Android app
 
