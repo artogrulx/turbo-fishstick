@@ -13,9 +13,6 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 
 - `public/game.html`: the single playable 3D HTML file. Solo play works offline from a local file, provided the device/browser allows local HTML.
 - `public/index.html`: landing page, game information, accurate server-backed connected player count, older version listing, playable/downloadable 2D releases.
-- `public/versions/v2.0.0.html`: the first 3D release (classic map, no building), with the multiplayer fixes.
-- `public/versions/v1.1.0.html`: original RIDGELINE ARENA 2D game.
-- `public/versions/v1.0.0.html`: original NEON STRIKE 2D game.
 - `server.js`: Node HTTP server, REST room discovery, password-protected WebSocket rooms, authoritative movement/hit checking, and backward-compatible legacy rooms.
 - `package.json`, `render.yaml`: Render deployment.
 
@@ -23,7 +20,7 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 
 1. Extract and push the ZIP contents into the root of a GitHub repository.
 2. Render → New → Web Service → connect repository → runtime Node. Use build command `npm install --omit=dev` and start command `npm start` (or deploy with `render.yaml`).
-3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and versions 3.9.0, 3.6.0, 3.5.0, 2.0.0, 1.1.0 and 1.0.0.
+3. Open `https://YOUR-SERVICE.onrender.com/`. The homepage shows a **Play** button, **Download HTML**, *real* player stats, and the 3.x versions.
 4. **Download the HTML using the game website's Download button**, not just the raw `public/game.html` from GitHub. The website inserts your actual Render service URL into the HTML file so players don't have to type the link to use multiplayer.
 5. Game settings can override that URL. The external standalone HTML is fully offline-capable but cannot know an as-yet-undeployed Render domain; configure it once in Settings if you need multiplayer.
 6. If using a custom domain or reverse proxy, optionally set `PUBLIC_URL=https://your-real-domain` on Render.
@@ -110,7 +107,7 @@ The game can show a group chat from the owner's messaging app (<https://messagin
 ## 3D / 2D selector
 
 - The buttons at the top of the game switch between the 3D game and the original 2D game (v1.1.0), both inside the same HTML file. Switching to 2D leaves any 3D match.
-- The 2D game inside `public/game.html` is a base64 copy of `public/versions/v1.1.0.html`. If that file changes, update the copy too.
+- The 2D game is built into `public/game.html` as a base64 copy. The old standalone v1.x and v2.0.0 archive pages were removed.
 
 ## Sniper
 

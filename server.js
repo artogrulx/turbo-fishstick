@@ -224,13 +224,6 @@ const publicDir=path.join(__dirname,'public');
 const html=filename=>fs.readFileSync(path.join(publicDir,filename),'utf8');
 function origin(req){if(process.env.PUBLIC_URL){try{const u=new URL(process.env.PUBLIC_URL);if(['https:','http:'].includes(u.protocol))return u.origin}catch{}}const host=String(req.headers.host||'');if(!/^[A-Za-z0-9.-]+(?::\d{1,5})?$/.test(host))return '';const secure=req.headers['x-forwarded-proto']==='https'||host.endsWith('.onrender.com');return(secure?'https':'http')+'://'+host}
 function gameHtml(req){return html('game.html').replace(/__RIDGELINE_SERVER_URL__/g,origin(req).replace(/[<>&'"\\]/g,''))}
-function archivedHtml(req,v){
- const address=origin(req).replace(/[<>&'"\\]/g,'');
- if(v==='2.0.0'||v==='1.1.0')return html('versions/v'+v+'.html').replace(/__RIDGELINE_SERVER_URL__/g,address);
- // Original 1.0.0 did not have an embedded-default variable: fill its optional URL field on load.
- const script='<script>document.addEventListener("DOMContentLoaded",()=>{const input=document.getElementById("serverUrl");if(input)input.value='+JSON.stringify(address)+'})<\/script>';
- return html('versions/v1.0.0.html').replace('</body>',script+'</body>');
-}
 function reply(res,status,body,type='text/plain; charset=utf-8',headers={}){res.writeHead(status,{'Content-Type':type,...headers});res.end(body)}
 const jsonType='application/json; charset=utf-8';
 const server=http.createServer((req,res)=>{
@@ -246,9 +239,6 @@ const server=http.createServer((req,res)=>{
  // launcher.html fetches the game from a file on the player's computer, so this public page allows any origin.
  if(target==='/play'||target==='/game.html')return reply(res,200,gameHtml(req),'text/html; charset=utf-8',{'Access-Control-Allow-Origin':'*'});
  if(target==='/download')return reply(res,200,gameHtml(req),'text/html; charset=utf-8',{'Content-Disposition':'attachment; filename="ridgeline-arena-v'+VERSION+'.html"'});
- if(target==='/versions/v2.0.0.html'||target==='/download/2.0.0')return reply(res,200,archivedHtml(req,'2.0.0'),'text/html; charset=utf-8',target.startsWith('/download')?{'Content-Disposition':'attachment; filename="ridgeline-arena-v2.0.0.html"'}:{});
- if(target==='/versions/v1.1.0.html'||target==='/download/1.1.0')return reply(res,200,archivedHtml(req,'1.1.0'),'text/html; charset=utf-8',target.startsWith('/download')?{'Content-Disposition':'attachment; filename="ridgeline-arena-v1.1.0.html"'}:{});
- if(target==='/versions/v1.0.0.html'||target==='/download/1.0.0')return reply(res,200,archivedHtml(req,'1.0.0'),'text/html; charset=utf-8',target.startsWith('/download')?{'Content-Disposition':'attachment; filename="neon-strike-v1.0.0.html"'}:{});
  if(target==='/favicon.ico')return reply(res,204,'');
  return reply(res,404,'Not found');
 });

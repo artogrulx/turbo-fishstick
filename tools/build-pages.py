@@ -33,18 +33,9 @@ def game(name, back):
 index = read('public/index.html')
 index = swap(index, 'href="/play"', 'href="play.html"')
 index = swap(index, 'href="/download"', 'href="ridgeline-arena.html" download')
-for v in ('2.0.0', '1.1.0', '1.0.0'):
-    index = swap(index, 'href="/versions/v%s.html"' % v, 'href="versions/v%s.html"' % v)
-    index = swap(index, 'href="/download/%s"' % v, 'href="versions/v%s.html" download' % v)
 index = swap(index, "fetch('/api/stats'", "fetch('%s/api/stats'" % SERVER)
 write('index.html', index)
 
 write('play.html', game('public/game.html', './'))
 write('ridgeline-arena.html', game('public/game.html', SERVER + '/'))
 write('launcher.html', read('launcher.html'))
-for v in ('2.0.0', '1.1.0'):
-    write('versions/v%s.html' % v, game('public/versions/v%s.html' % v, '../'))
-# Version 1.0.0 has no built-in address, so fill its server field when it loads (the Node server does the same).
-fill = ('<script>document.addEventListener("DOMContentLoaded",()=>{const input=document.getElementById("serverUrl");'
-        'if(input)input.value=%s})</script>' % json.dumps(SERVER))
-write('versions/v1.0.0.html', swap(read('public/versions/v1.0.0.html'), '</body>', fill + '</body>'))
