@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.11.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.12.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -31,7 +31,7 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - The game opens in a **lobby** showing your fighter, with name entry, **Play Solo** and **Multiplayer** buttons.
 - New password rooms open in a **waiting room**: guests press **Ready**, and the host presses **Start Match** (any time, even if not everyone is ready). Players who join later enter the running match directly.
 - v2.0.0 has no waiting-room screen: rooms it creates start immediately.
-- Switch between **third-person** (default, over the shoulder) and **first-person** view with **T**, DualSense **Triangle**, or the view button. The choice is saved on the device.
+- Switch between **third-person** (default, over the shoulder) and **first-person** view with **T**, controller **R3**, or the view button. The choice is saved on the device.
 
 ## Launcher (always the newest version)
 
@@ -63,6 +63,12 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
 
+## Fortnite-style controls
+
+- **Keyboard:** WASD, Space jump, Shift sprint, **Q** build mode, **Z X C V** wall, floor, stairs, roof, **R** reload, **B** emote, 1/2 weapons, right mouse aim.
+- **Controller:** R2 fire, L2 aim, Cross jump, Square reload, Triangle build mode, L1/R1 swap weapon, L3 sprint, D-pad down emote.
+- **Phone:** stick on the left; big FIRE button on the right with JUMP under it, RELOAD beside it and SCOPE above it; BUILD, EMOTE and SPRINT on the left; drag the screen to look.
+
 ## Realism (solo)
 
 - **Ammo and reloading:** rifle 30 rounds, sniper 5. Press **R** (D-pad down, the RELOAD button or the orange phone button) to reload; it reloads by itself when empty. Swapping weapons cancels a reload, and respawning refills you.
@@ -78,7 +84,7 @@ Slow devices get a smaller picture automatically; choose it yourself under **Set
 
 ## Controllers
 
-**Triangle** (Xbox **Y**) starts a solo game from the lobby. In a multiplayer waiting room it starts the match if you are the host, and marks you ready if you are not. During a match it changes the camera view.
+**Triangle** (Xbox **Y**) starts a solo game from the lobby. In a multiplayer waiting room it starts the match if you are the host, and marks you ready if you are not. During a match it turns build mode on or off, like Fortnite.
 
 ### PlayStation extras (press Connect once)
 
@@ -89,7 +95,7 @@ Slow devices get a smaller picture automatically; choose it yourself under **Set
 - **Dance:** shake the controller hard, or press **G**. Only you see your dance. The **🎉 PARTY** button shows off every effect.
 
 - **Detector:** the **🎮** button at the top of the game, and the **Controller** section of **Settings**, list every connected controller (press any button on it so the browser shows it), say whether it is an Xbox, PlayStation (DualSense, DualShock 4), Switch or other pad, and whether it has the standard button layout.
-- **Xbox and other controllers:** every game function works through the browser: left stick move, right stick look, **A/Cross** jump, **B/Circle** build, **X/Square** or the touchpad click opens the chat, **Y/Triangle** or **R3** change view, **LB/L1** or D-pad left/right swap wall and ramp, **RB/R1** dash, **RT/R2** fire or place, **LT/L2** (hold) aim slowly, **Menu/Options** pause in solo. Vibration works on hits, shots, jumps, chests, eliminations and while you are in the storm. In Settings you can turn vibration off, change look speed and the stick dead zone (for drift), invert look up/down, and test the vibration.
+- **Xbox and other controllers:** every game function works through the browser: left stick move, right stick look, **A/Cross** jump, **X/Square** reload (in the lobby it opens the chat; the touchpad click always does), **Y/Triangle** build mode on or off, **R3** change view, **LB/L1** and **RB/R1** swap weapon (or the building piece in build mode), D-pad left/right building piece, D-pad down emote (dance), **L3** sprint dash, **RT/R2** fire or place, **LT/L2** (hold) aim or scope, **Menu/Options** pause in solo. Vibration works on hits, shots, jumps, chests, eliminations and while you are in the storm. In Settings you can turn vibration off, change look speed and the stick dead zone (for drift), invert look up/down, and test the vibration.
 - **PlayStation extras (Chrome or Edge on a computer, WebHID):** press **Connect PlayStation features** once and choose your controller. After that the game uses the **light bar** (green, orange and red with your health, purple in the storm, cyan while building, white when a chat message arrives), the five **player LEDs** (health), the **mute LED** (unread chat), **adaptive triggers** (R2 pushes back like a gun, softer while building), stronger **vibration** straight through the controller, and **touchpad aiming** (swipe to look). Works with a DualSense over USB or Bluetooth; a DualShock 4 over USB gets the light bar and vibration. Controllers you allowed before reconnect by themselves. **Test vibration / light / trigger** buttons are in Settings. Disconnecting puts the controller back to normal.
 - **Linux:** the browser needs permission to open the controller. If connecting fails with a permission message, create `/etc/udev/rules.d/70-playstation.rules` containing `KERNEL=="hidraw*", ATTRS{idVendor}=="054c", MODE="0660", TAG+="uaccess"`, run `sudo udevadm control --reload-rules && sudo udevadm trigger`, then unplug and plug the controller in again. Close Steam or DS4Windows first if they are using it.
 - Nothing from the controller is saved except your Settings choices on this device.
@@ -124,11 +130,11 @@ The game can show a group chat from the owner's messaging app (<https://messagin
 
 ## Building and the big map
 
-- **Z** wall, **X** floor, **C** ramp, **V** roof (press the same key again to get your gun back). On a controller, **Circle / B** enters build mode and **L1 / LB** or **D-pad left/right** changes the piece. Floors and roofs cost 10 materials like walls; you can walk under them, stand on them, and build on top of them. Walk up a ramp and press **X** to continue with a floor at the same height.
+- **Z** wall, **X** floor, **C** ramp, **V** roof (press the same key again to get your gun back). On a controller, **Triangle / Y** turns build mode on or off and **L1 / R1** or **D-pad left/right** change the piece. Floors and roofs cost 10 materials like walls; you can walk under them, stand on them, and build on top of them. Walk up a ramp and press **X** to continue with a floor at the same height.
 - Fighters are drawn as **3D box characters** that turn with the way they face, with lit sides.
 
 - Rooms made by 3.1.0 use a map about four times the classic size (3600×2400).
-- Press **Q** (DualSense **Circle**, or the **Build** button) for build mode, then shoot to place a wall on the grid in front of you. A blue preview shows the spot; red means it can't go there.
+- Press **Q** (controller **Triangle / Y**, or the **Build** button) for build mode, **B** for an emote, **R** to reload, **Shift** to sprint, then shoot to place a wall on the grid in front of you. A blue preview shows the spot; red means it can't go there.
 - Walls block movement and bullets and break after four hits. Each costs 10 materials. You start with 100, regain 5 per second up to 200, and get 30 per elimination.
 - Press **E** for a ramp (DualSense **L1** swaps wall and ramp; the Build button steps through gun, wall and ramp). Walk up it; face up a ramp you're standing on to continue it one level higher (three levels at most). Pieces above the ground need something to rest on, and stay put if that is destroyed.
 - Press **Space** (Cross, or **Jump**) to jump. Look up and down with the mouse, right stick or a swipe to aim at other heights. A jump from ramp height reaches the map's rooftops.
@@ -164,7 +170,7 @@ The game can show a group chat from the owner's messaging app (<https://messagin
 | V | Roof: a cover over the square you stand in |
 | PS5 DualSense left stick / right stick | Move / look |
 | PS5 DualSense R2 / Cross / R1 / Options | Shoot or build / jump / dash / pause solo |
-| PS5 DualSense Triangle | Switch view |
+| PS5 DualSense Triangle | Build mode on/off (start game in the lobby) |
 | Touch | Left virtual joystick, swipe to look and aim, Fire, Jump, Dash and Build |
 | Fullscreen button | Request fullscreen; browser may restrict local files or embedded viewers |
 
