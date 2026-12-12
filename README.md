@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.14.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.14.1 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,10 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Offline play (launcher)
+
+The first time you open the launcher with internet, it saves a copy of the game (in two places in the browser) and shows "Saved for offline play". After that it still fetches the newest version every time you are online and updates the saved copy. With no internet, or if the server does not answer, it starts the saved copy instead (solo and bots work; online matches need a connection).
 
 ## Controller speaker (DualSense, USB)
 

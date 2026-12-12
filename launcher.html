@@ -3,25 +3,33 @@
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#2a3f9a,#10173a 70%);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}h1{font-style:italic;letter-spacing:1px;margin:0 0 6px}h1 span{color:#ffd23f}p{color:#bfd0ff;min-height:3em;max-width:440px;margin:14px auto}button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:8px;padding:12px 20px;margin:6px;background:#ffd23f;color:#10204a}button[hidden]{display:none}.madeBy{display:block;margin:12px auto 0;text-align:center;font:italic 900 22px/1 system-ui,sans-serif;letter-spacing:3px;white-space:nowrap;pointer-events:none;user-select:none}.madeBy b{display:inline-block;font-weight:900;color:#ffd84a;text-shadow:0 2px 0 #b8400f,0 4px 0 #5b1d6e,0 0 12px #ffb02e99;animation:madeBounce 1.6s ease-in-out infinite,madeHue 3.2s linear infinite}.madeBy .sp{display:inline-block;width:.55em}@keyframes madeBounce{0%,60%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-6px) scale(1.18)}}@keyframes madeHue{0%{color:#ffd84a}25%{color:#ff6fd8}50%{color:#6fd8ff}75%{color:#7dff6a}100%{color:#ffd84a}}@media(prefers-reduced-motion:reduce){.madeBy b{animation:none}}.madeBy{font-size:26px;margin-top:26px}</style></head>
 <body><main><h1>RIDGELINE <span>ARENA</span></h1><p id="status" role="status">Getting the latest version…</p><button id="saved" type="button" hidden></button><button id="retry" type="button" hidden>Try again</button><div class="madeBy" aria-label="Made by Art A"><b style="animation-delay:0ms">M</b><b style="animation-delay:90ms">A</b><b style="animation-delay:180ms">D</b><b style="animation-delay:270ms">E</b><i class="sp"></i><b style="animation-delay:360ms">B</b><b style="animation-delay:450ms">Y</b><i class="sp"></i><b style="animation-delay:540ms">A</b><b style="animation-delay:630ms">R</b><b style="animation-delay:720ms">T</b><b style="animation-delay:810ms">.</b><b style="animation-delay:900ms">A</b><b style="animation-delay:990ms">!</b></div></main>
 <script>
-// Runs the newest game from the server, so this file never needs replacing. The last copy is kept for when you are offline.
+// Runs the newest game from the server, so this file never needs replacing. Every time you are online it also saves
+// a copy (in two places), so with no internet the saved version still starts.
 (()=>{
-const SERVER='https://turbo-fishstick-w2a7.onrender.com',KEY='ridgeline-launcher-game';
+const SERVER='https://turbo-fishstick-w2a7.onrender.com',KEY='ridgeline-launcher-game',NOTE='ridgeline-launcher-note';
 const $=id=>document.getElementById(id),say=text=>{$('status').textContent=text};
 let started=false,slow=0,limit=0,request=null;
 // Only a whole game page is run or saved, never an error page or half a download.
 const isGame=text=>typeof text==='string'&&text.includes("const VERSION='")&&text.includes('RIDGELINE ARENA')&&/<\/html>\s*$/i.test(text);
 const versionOf=text=>(text.match(/const VERSION='([\d.]+)'/)||[])[1]||'';
-function savedGame(){try{const text=localStorage.getItem(KEY);return isGame(text)?text:null}catch{return null}}
+// The second copy lives in IndexedDB, in case the browser clears the small storage first.
+const idb=(mode,fn)=>new Promise(done=>{try{const open=indexedDB.open('ridgeline-launcher',1);open.onupgradeneeded=()=>open.result.createObjectStore('g');open.onerror=()=>done(null);open.onsuccess=()=>{try{const tx=open.result.transaction('g',mode),q=fn(tx.objectStore('g'));tx.oncomplete=()=>done(q?q.result:true);tx.onerror=tx.onabort=()=>done(null)}catch{done(null)}}}catch{done(null)}});
+async function loadSaved(){let text=null;try{text=localStorage.getItem(KEY)}catch{}if(isGame(text))return text;text=await idb('readonly',store=>store.get(KEY));return isGame(text)?text:null}
+async function keep(text){let ok=false;try{localStorage.setItem(KEY,text);ok=localStorage.getItem(KEY)===text}catch{}const second=await idb('readwrite',store=>store.put(text,KEY));return ok||second!==null}
 function run(text){if(started)return;started=true;clearTimeout(slow);clearTimeout(limit);request?.abort();document.open();document.write(text);document.close()}
-function offerSaved(){const text=savedGame();$('saved').hidden=!text;if(text)$('saved').textContent='Play saved version '+versionOf(text)+' now';return text}
-async function latest(){const mine=request=new AbortController();$('retry').hidden=true;say('Getting the latest version…');offerSaved();
+function offerSaved(text){$('saved').hidden=!text;if(text)$('saved').textContent='Play saved version '+versionOf(text)+' now';return text}
+async function latest(){const mine=request=new AbortController();$('retry').hidden=true;const have=offerSaved(await loadSaved());
+ if(have&&navigator.onLine===false){say('You are offline. Starting your saved version '+versionOf(have)+'…');slow=setTimeout(()=>run(have),500);return}
+ say('Getting the latest version…');
  slow=setTimeout(()=>say('The server is waking up. This can take about a minute…'),5000);limit=setTimeout(()=>mine.abort(),100000);
  try{const reply=await fetch(SERVER+'/play',{cache:'no-store',signal:mine.signal});if(!reply.ok)throw Error('bad reply');const text=await reply.text();if(!isGame(text))throw Error('not the game');
-  if(started)return;try{localStorage.setItem(KEY,text)}catch{}run(text)}
- catch{if(started)return;clearTimeout(slow);clearTimeout(limit);const text=offerSaved();
+  if(started)return;const saved=await keep(text),version=versionOf(text);
+  if(saved){try{localStorage.setItem(NOTE,JSON.stringify({v:version,first:!have}))}catch{}if(!have||versionOf(have)!==version){say('Saved version '+version+' for offline play ✓');await new Promise(go=>setTimeout(go,900))}}
+  run(text)}
+ catch{if(started)return;clearTimeout(slow);clearTimeout(limit);const text=have;
   if(text){say('Could not reach the server. Starting your saved version '+versionOf(text)+'…');slow=setTimeout(()=>run(text),2000)}
   else{say('Could not reach the server. Check your internet connection and try again.');$('retry').hidden=false}}}
-$('saved').addEventListener('click',()=>{const text=savedGame();if(text)run(text)});
+$('saved').addEventListener('click',async()=>{const text=await loadSaved();if(text)run(text)});
 $('retry').addEventListener('click',latest);
 latest();
 })();
