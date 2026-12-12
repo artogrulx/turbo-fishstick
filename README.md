@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.13.1 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.14.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,10 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Controller speaker (DualSense, USB)
+
+Plug the DualSense in with a USB cable, open Settings and tick **Controller speaker**. Gun shots, footsteps, hits and other game sounds then play on the controller instead of the computer speakers; music stays where it is. Chrome asks once which sound device to use: pick the Wireless Controller. Over Bluetooth the controller cannot play sound, so the option explains that and switches itself off. Untick it to go back.
 
 ## Realistic 3D graphics
 
