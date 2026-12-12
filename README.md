@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.10.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.11.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,13 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Realism (solo)
+
+- **Ammo and reloading:** rifle 30 rounds, sniper 5. Press **R** (D-pad down, the RELOAD button or the orange phone button) to reload; it reloads by itself when empty. Swapping weapons cancels a reload, and respawning refills you.
+- **Recoil and spread:** every shot kicks the camera up and bullets spread more while you keep firing, run or jump. Standing still in the scope is pinpoint accurate.
+- **Damage:** rifle damage drops with distance and headshots hurt more. Bots miss more at long range and hit for 8 to 14.
+- **Sound and feel:** noise-based gunshots (the sniper booms), footsteps, landing thuds, distant enemy shots that get quieter with range, head bob while walking and a flinch when you are hit. Recoil, sound and bob also work online.
 
 ## Android app
 
