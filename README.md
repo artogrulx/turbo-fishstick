@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.12.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.13.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,10 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Realistic 3D graphics
+
+The game now draws with WebGL: real lighting with a sun and cast shadows (on computers), textured houses with windows, roof tiles, wood and concrete, animated sea with reflections and foam, a sky with sun and clouds, distance haze, a glowing storm wall, human soldiers with helmets, vests and rifles, a first-person rifle with hands, muzzle flashes, tracers and impact dust. Phones skip the shadows and use a smaller picture to stay fast. If a device has no WebGL, or you untick **Realistic 3D** in Settings, the older software renderer is used. Hit boxes and aiming are unchanged.
 
 ## Fortnite-style controls
 

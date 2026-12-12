@@ -109,7 +109,7 @@ function piecesNear(index,x,y,r){const c=index.cell,out=[],seen=new Set();for(le
 const CLASSIC={world:WORLD,obstacles:OBSTACLES,spawns:SPAWNS}, BIG=bigMap(OBSTACLES,SPAWNS);
 const ROOM_WALLS=240, PLAYER_WALLS=40, SHOT_DAMAGE=27;
 const rooms=new Map(), since=Date.now();
-const VERSION='3.12.0';
+const VERSION='3.13.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
@@ -169,7 +169,7 @@ function joinRoom(ws,data){
  const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  let room=rooms.get(code);
  // 2.0.0 and newer clients use password rooms; only the 2D releases create legacy ones.
- const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','3.6.0','3.7.0','3.7.1','3.8.0','3.8.1','3.9.0','3.9.1','3.10.0','3.11.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
+ const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','3.6.0','3.7.0','3.7.1','3.8.0','3.8.1','3.9.0','3.9.1','3.10.0','3.11.0','3.12.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
  if(!room&&legacyRequest&&code){
    if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'Room limit reached.'});
    room={code,status:'playing',building:false,heights:false,island:false,map:CLASSIC,chestOpen:new Map(),storm:null,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
