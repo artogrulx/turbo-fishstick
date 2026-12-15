@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.19.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.19.1 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,10 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Over-the-shoulder camera and compass
+
+Third person is the default view for everyone (press T to switch). The camera sits behind and above your right shoulder, so your fighter stands in the lower left and the crosshair is to the right of them. A compass strip with N, E, S, W and degrees runs along the top of the screen.
 
 ## USA-sized map, cars and the big map (solo)
 
