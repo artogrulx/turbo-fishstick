@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.15.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.16.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,12 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Faster reloads, breakable glass, built-in song
+
+- Reloading is about twice as fast (rifle 0.85 s, sniper 1.4 s).
+- Shoot a window of a house (solo, 3D view) and that pane breaks: it turns dark and jagged, shards fly and glass crashes. Up to 12 panes stay broken until the match restarts. It is a look-and-sound change only; the wall behind it still blocks bullets.
+- **Merry Rizzmas** is built into the game and is the first song in the Music player (about 0.8 MB stored inside the single HTML file).
 
 ## Aim assist, aiming down sights and tilt
 
