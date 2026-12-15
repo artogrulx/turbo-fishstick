@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.19.1 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.20.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,13 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Bots fight each other, map on Create, touchpad look
+
+- **Bots fight each other:** in solo every bot now picks the nearest enemy it can see, which can be you or another bot, and shoots at it. Eliminations between bots count for them. Bots more than 9,000 units from you stay asleep to keep the game fast, so the fights you can see are the ones near you.
+- **Map on the PlayStation controller:** press **Create** to open or close the big map (Circle also closes it). Create still recentres tilt in online games.
+- **Everyone on the map:** all enemies show as red dots with a white ring on the big map and the minimap.
+- **Touchpad look:** with the controller connected over WebHID, slide a finger on the touchpad to turn and look up or down. It is faster than before and you can look higher and lower (about 35 degrees each way). Turn it off in Controller settings.
 
 ## Over-the-shoulder camera and compass
 
