@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.14.1 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.15.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,12 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Aim assist, aiming down sights and tilt
+
+- **Aim assist** (controller and touch, never the mouse): the look speed slows a little when your crosshair is near an enemy you can see, and while you aim down sights, fire, or move the sticks the view is gently pulled onto them. The crosshair turns red when it is locked. It only moves the camera; hits are still decided by where you look. Settings > Aim assist sets the strength (0% turns it off).
+- **Aim down sights:** hold **LT** (right mouse button, or the AIM/SCOPE button on touch) with the rifle for a 1.5x zoom and tighter spread, or with the sniper for the 3x scope. On a DualSense the left trigger gets a light resistance so it feels like a real trigger.
+- **Controller tilt (DualSense via WebHID):** a small readout shows how many degrees the controller is tilted from its neutral pose (press Create/Share to set a new neutral pose). Motion aiming has its own speed slider (Settings > Tilt / motion aim speed) and works while holding LT, or all the time if you choose.
 
 ## Offline play (launcher)
 
