@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.17.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.18.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,10 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Easier solo enemies
+
+Solo enemies no longer know where you are. They wander the island and only attack once they **see** you (in front of them, in range, nothing in the way) or **hear** a shot (pistol 800, SMG 1100, rifle 1200, shotgun 1350, sniper 2100 units; the pickaxe is nearly silent). They take about a second to react, shoot less often and miss more, and lose you again after a few seconds out of sight. If a wall is right behind you in third person the camera switches to first person instead of ending up inside the wall.
 
 ## Inventory: 7 slots, pickaxe and chest loot (solo)
 
