@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.16.1 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.17.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,16 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Inventory: 7 slots, pickaxe and chest loot (solo)
+
+You start a solo match with only a **pickaxe** in slot 1. Three chests are placed near your spawn, and the chests all over the island now give weapons and healing as well as wood and health.
+
+- **Slots:** 7 along the bottom. Slot 1 is always the pickaxe, slots 2 to 7 hold what you find. Pick with keys **1-7**, the mouse wheel, **L1/R1** or D-pad up on a controller, or tap a slot on a phone.
+- **Guns:** Pistol, SMG, Assault Rifle, Shotgun (8 pellets, strong up close) and Sniper Rifle. Each has its own magazine, reload time, fire rate, spread and damage fall-off. Finding the same gun again refills its magazine. The border colour shows rarity: grey, green, blue, purple, gold.
+- **Healing:** Bandage (+15, up to 75 HP, 1.5 s) and Med Kit (to 100 HP, 3.5 s). Hold fire to use; switching slot cancels it.
+- **Pickaxe:** hit an enemy for 22 damage, or hit walls and props to harvest materials (and break player-built pieces).
+- If all slots are full, a new gun replaces the gun in your hand. Online matches keep the old rifle and sniper.
 
 ## Faster reloads, breakable glass, built-in song
 
