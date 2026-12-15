@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.18.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.19.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,15 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## USA-sized map, cars and the big map (solo)
+
+The solo island is now **64,000 x 40,000 units**, about 36 times the old area (crossing it on foot takes several minutes). Its 24 biggest towns sit where real US cities are: Seattle, Los Angeles, Denver, Dallas, Chicago, New York, Miami and so on, each a large grid of buildings with two treasure towers. About 140 smaller named towns, thousands of rocks and crates and around 3,000 chests are spread between them.
+
+- **Cars:** about 400 are parked by towns and along the country. Press **F** near one (Circle on a controller, or the CAR button) to get in and drive at over four times running speed; F again gets out. You cannot shoot or build while driving.
+- **Big map:** press **N** (or click the minimap, or the MAP button) for a full-screen map with the city names. Chests, cars and enemies show only when they are near you.
+- **60 enemies** roam the island; the ones far away sleep until you come close. The storm circles and timers are scaled up to match (a match now lasts about 12 minutes).
+- Online rooms keep the old smaller island.
 
 ## Easier solo enemies
 
