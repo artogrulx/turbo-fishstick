@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.20.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.21.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,13 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## 2D edition v1.2.0: Big Screen, touchpad, triggers, bots fight each other
+
+- **Big Screen in 2D:** the PS (Guide) button or F2 opens the same Big Screen menu over the 2D game, and the game pauses while it is open. PLAY SOLO restarts the 2D arena, 3D EDITION switches over, and Chat, Music, Controller and Fullscreen work as in 3D. Fullscreen in 2D now fills the whole page so the menu stays usable.
+- **Touchpad aiming:** with the controller connected over WebHID (Controller settings), put a finger on the touchpad and the fighter aims in the direction of that finger from the centre of the pad; fire with R2.
+- **Adaptive triggers and light bar:** R2 now has a gun-trigger click that turns into a buzz while you hold fire; the light bar and player LEDs follow your health, flash when you shoot and go red when hit; the controller rumbles when you fire or are hit.
+- **Bots fight each other** in 2D as well: each bot shoots at the nearest of you or another bot.
 
 ## Bots fight each other, map on Create, touchpad look
 
