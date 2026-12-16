@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.22.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.23.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,13 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Choose your fighter, bigger heads, detailed enemies (v3.23.0)
+
+- **Gender question at the start:** the first time you open the game the lobby asks who you are. Pick MAN / BOY, WOMAN / GIRL or OTHER / PREFER NOT TO SAY with the mouse, the keys 1, 2 or 3, or on a controller with ■ ● ▲ (or D-pad left, right, down). Your fighter matches, the choice is remembered, and the FIGHTER button in the lobby changes it any time. Online, other players see the look you chose; bots get a man or a woman from their name.
+- **Looks:** a woman has long loose hair with side locks, a finer jaw and chin, thinner brows, longer lashes, eye shadow, fuller coloured lips and a slightly narrower upper body. A man has short hair, a stubble shadow on the jaw, an Adam's apple and thicker brows. The neutral look has a ponytail and a medium build.
+- **Bigger heads:** the head and face are 38 percent larger, so the eyes, brows and mouth read from further away.
+- **Enemies are detailed too:** the three nearest fighters within 520 units get the full model, the next five within 1500 units a medium model (same face, hands and shoes, fewer triangles), and the rest the light model. Phones and slower graphics settings keep the lighter models automatically.
 
 ## Heavy-detail 3D fighters (v3.22.0)
 

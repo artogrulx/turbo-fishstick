@@ -109,7 +109,7 @@ function piecesNear(index,x,y,r){const c=index.cell,out=[],seen=new Set();for(le
 const CLASSIC={world:WORLD,obstacles:OBSTACLES,spawns:SPAWNS}, BIG=bigMap(OBSTACLES,SPAWNS);
 const ROOM_WALLS=240, PLAYER_WALLS=40, SHOT_DAMAGE=27;
 const rooms=new Map(), since=Date.now();
-const VERSION='3.22.0';
+const VERSION='3.23.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
@@ -128,7 +128,7 @@ function spawn(room){const{world,spawns}=room.map,circle=stormNow(room),apart=wo
  for(let i=0;i<60;i++){const s=spawns[Math.floor(Math.random()*spawns.length)],spread=world.island?60:130,x=s[0]+(Math.random()-.5)*spread,y=s[1]+(Math.random()-.5)*spread;if(clear(x,y))return{x:clamp(x,RADIUS,world.w-RADIUS),y:clamp(y,RADIUS,world.h-RADIUS)}}
  return{x:spawns[0][0],y:spawns[0][1]}}
 function playerFor(room,ws,name){const s=spawn(room);return{id:randomUUID().slice(0,12),name,x:s.x,y:s.y,z:0,vz:0,jump:false,slope:0,angle:0,hp:100,k:0,d:0,alive:true,inv:now()+1400,respawn:0,shotAt:0,dashAt:0,dashUntil:0,dx:0,dy:0,fire:false,dash:false,inputAt:0,ready:false,weapon:'rifle',snipeAt:0,snipeWanted:false,lobbyAware:false,mats:MATS_START,buildAt:0,ws}}
-function publicPlayer(p){return{id:p.id,name:p.name,x:Math.round(p.x),y:Math.round(p.y),z:Math.round(p.z),air:p.vz!==0,angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv,ready:p.ready,weapon:p.weapon,mats:Math.floor(p.mats)}}
+function publicPlayer(p){return{id:p.id,name:p.name,look:p.look,x:Math.round(p.x),y:Math.round(p.y),z:Math.round(p.z),air:p.vz!==0,angle:p.angle,hp:p.hp,k:p.k,d:p.d,alive:p.alive,inv:p.inv,ready:p.ready,weapon:p.weapon,mats:Math.floor(p.mats)}}
 function publicRoom(room){return{code:room.code,host:room.hostName,players:room.players.size,maxPlayers:MAX_PLAYERS,locked:!room.legacy,legacy:room.legacy,status:room.status,build:room.building,jump:room.heights,island:room.island,createdAt:room.born}}
 function roomList(){return[...rooms.values()].filter(r=>!r.legacy).map(publicRoom).sort((a,b)=>b.players-a.players||a.code.localeCompare(b.code))}
 function broadcast(room,data){const payload=JSON.stringify(data);for(const p of room.players.values())if(p.ws.readyState===WebSocket.OPEN&&p.ws.bufferedAmount<65536)try{p.ws.send(payload)}catch{}}
@@ -136,7 +136,7 @@ function snapshot(room){broadcast(room,{type:'snapshot',status:room.status,hostI
 function leave(ws){if(!ws.player)return;const room=rooms.get(ws.room),p=ws.player;ws.player=null;ws.room=null;if(!room)return;room.players.delete(p.id);if(room.players.size===0){rooms.delete(room.code)}else{let abandoned=false;if(room.hostId===p.id){const others=[...room.players.values()],next=others.find(o=>o.lobbyAware)||others[0];room.hostId=next.id;room.hostName=next.name;abandoned=room.status==='lobby'&&!next.lobbyAware}broadcast(room,{type:'feed',text:p.name+' LEFT THE ARENA'});
  // Older clients have no Start button, so don't leave them waiting forever.
  if(abandoned)startMatch(room);else snapshot(room)}}
-function enter(ws,room,name,lobbyAware){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.island?undefined:room.map.obstacles,mapSeed:room.island?room.map.seed:undefined,island:room.island,build:room.building,jump:room.heights,version:VERSION,snipe:true,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});if(room.island){send(ws,{type:'chests',open:[...room.chestOpen.keys()]});if(room.storm)send(ws,{type:'storm',seed:room.storm.seed,age:(now()-room.storm.start)/1000})}broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
+function enter(ws,room,name,lobbyAware,look){const p=playerFor(room,ws,name);p.lobbyAware=lobbyAware;p.look=look===0||look===1||look===2?look:undefined;ws.room=room.code;ws.player=p;room.players.set(p.id,p);if(!room.hostId){room.hostId=p.id;room.hostName=name}send(ws,{type:'welcome',id:p.id,room:room.code,world:room.map.world,obstacles:room.island?undefined:room.map.obstacles,mapSeed:room.island?room.map.seed:undefined,island:room.island,build:room.building,jump:room.heights,version:VERSION,snipe:true,legacy:room.legacy,status:room.status,isHost:p.id===room.hostId});if(room.building)send(ws,{type:'builds',all:[...room.builds.values()].map(publicWall)});if(room.island){send(ws,{type:'chests',open:[...room.chestOpen.keys()]});if(room.storm)send(ws,{type:'storm',seed:room.storm.seed,age:(now()-room.storm.start)/1000})}broadcast(room,{type:'feed',text:p.name+' ENTERED THE ARENA'});if(room.status==='lobby'&&!lobbyAware)send(ws,{type:'feed',text:'WAITING FOR THE HOST TO START THE MATCH'});snapshot(room)}
 const publicWall=b=>({id:b.id,kind:b.kind,dir:b.dir,x:b.x,y:b.y,z:b.z,w:b.w,h:b.h,top:b.top,lv:b.lv,hp:b.hp});
 // Wall updates are sent directly, never skipped, so every player keeps the same walls.
 function flushWalls(room){if(!room.changed.size)return;const set=[],gone=[];for(const id of room.changed){const b=room.builds.get(id);if(b)set.push(publicWall(b));else gone.push(id)}room.changed.clear();for(const p of room.players.values())send(p.ws,{type:'builds',set,gone})}
@@ -162,14 +162,14 @@ function createRoom(ws,data){
  // Only clients that can show a waiting room ask for one.
  const status=data.lobby===true?'lobby':'playing';
  const building=data.build===true,heights=building&&data.jump===true,island=heights&&data.island===true,map=island?islandMap(Math.floor(Math.random()*2147483647)):building?BIG:CLASSIC;
- const room={code,salt,hash,status,building,heights,island,map,chestOpen:new Map(),storm:null,builds:new Map(),changed:new Set(),legacy:false,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};if(island&&status==='playing')startStorm(room);rooms.set(code,room);enter(ws,room,name,data.lobby===true);
+ const room={code,salt,hash,status,building,heights,island,map,chestOpen:new Map(),storm:null,builds:new Map(),changed:new Set(),legacy:false,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};if(island&&status==='playing')startStorm(room);rooms.set(code,room);enter(ws,room,name,data.lobby===true,data.look);
 }
 function joinRoom(ws,data){
  if(ws.player)return send(ws,{type:'error',message:'Leave your current match first.'});
  const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  let room=rooms.get(code);
  // 2.0.0 and newer clients use password rooms; only the 2D releases create legacy ones.
- const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','3.6.0','3.7.0','3.7.1','3.8.0','3.8.1','3.9.0','3.9.1','3.10.0','3.11.0','3.12.0','3.13.0','3.13.1','3.14.0','3.14.1','3.15.0','3.16.0','3.16.1','3.17.0','3.18.0','3.19.0','3.19.1','3.20.0','3.21.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
+ const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','3.6.0','3.7.0','3.7.1','3.8.0','3.8.1','3.9.0','3.9.1','3.10.0','3.11.0','3.12.0','3.13.0','3.13.1','3.14.0','3.14.1','3.15.0','3.16.0','3.16.1','3.17.0','3.18.0','3.19.0','3.19.1','3.20.0','3.21.0','3.22.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
  if(!room&&legacyRequest&&code){
    if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'Room limit reached.'});
    room={code,status:'playing',building:false,heights:false,island:false,map:CLASSIC,chestOpen:new Map(),storm:null,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
@@ -185,7 +185,7 @@ function joinRoom(ws,data){
  if(room.island&&data.island!==true)return send(ws,{type:'error',message:'This room has the island, storm and chests. Reload or download the latest game to join.'});
  if(room.heights&&data.jump!==true)return send(ws,{type:'error',message:'This room has ramps and jumping. Reload or download the latest game to join.'});
  if(room.building&&data.build!==true)return send(ws,{type:'error',message:'This room has building. Reload or download the latest game to join.'});
- enter(ws,room,name,data.lobby===true);
+ enter(ws,room,name,data.lobby===true,data.look);
 }
 function input(ws,data){const p=ws.player;if(!p||!p.alive||rooms.get(ws.room)?.status==='lobby'||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.weapon=data.weapon==='sniper'?'sniper':'rifle';if(p.weapon==='sniper'&&p.fire)p.snipeWanted=true;p.dash=p.dash||data.dash===true;p.jump=p.jump||data.jump===true;p.slope=Number.isFinite(data.slope)&&rooms.get(ws.room).heights?clamp(data.slope,-1,1):0;p.inputAt=now()}
 // Bullets move in short steps so they can't skip through a thin wall. Returns true when the bullet is used up.
