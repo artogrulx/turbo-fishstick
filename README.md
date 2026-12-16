@@ -1,4 +1,4 @@
-# RIDGELINE ARENA v3.21.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.22.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
 
@@ -62,6 +62,14 @@ The GitHub copy is rebuilt by [.github/workflows/pages.yml](.github/workflows/pa
 - **Hit markers** flash on the crosshair in solo (red for a kill, gold for a headshot).
 - **Moon jump:** tick *Moon jump* in the Solo panel for low gravity in solo matches.
 - **MADE BY ART.A!** shows on the start screen, the launcher and the website.
+
+## Heavy-detail 3D fighters (v3.22.0)
+
+- **Faces:** each eye has a white with a tear duct at the inner corner and a faint red edge at the outer corner, a coloured iris with a dark ring and darker fibres, a pupil, two glints, upper and lower lids, a lash line with lashes, an upper-lid crease, crow's-feet lines at the outer corner and a brow that is thick at the inner end and thin at the outer end. Fighters blink every few seconds. The nose has a bridge, tip, wings and nostrils; the lips have a mouth line and corners; the face also has cheeks, cheekbones, chin, ears with lobes, sideburns, an Adam's apple, hair, a ponytail and a cap with a peak, band and button.
+- **Hands and arms:** a palm, the back of the hand with knuckles, four fingers with three joints each and a thumb with two, glove cuffs and a strap, a wrist watch on the left, elbow patches, sleeve seams and shaded upper sleeves.
+- **Shoes and legs:** a sole with tread lugs, a midsole, an upper, toe box and toe cap, heel counter and tab, padded collar, tongue, five lace crossings with eyelets, a knot and bow, and a logo stripe. The feet tilt with each step. Legs have knee pads, cargo pockets, outside seams and bloused cuffs.
+- **Body:** belt with buckle and pouches, jacket with collar, zip and chest pockets, a vest with four pouches, shoulder pads, and a backpack with a flap, front pocket, bottle pockets, bedroll, straps and a patch.
+- **Speed:** the detailed parts are built once for each outfit (about 10 ms) and copied into every frame, so a close fighter costs little. The three nearest fighters within 420 units and your own fighter use the detailed model; everyone else, phones and slower graphics settings keep the lighter model.
 
 ## 2D edition v1.2.0: Big Screen, touchpad, triggers, bots fight each other
 
