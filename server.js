@@ -21,8 +21,8 @@ const INPUT_TIMEOUT=500; // ms; clients send input about every 50 ms
 const CELL=120,WALL_T=12,FLOOR_T=12,WALL_COST=10,MATS_START=100,MATS_MAX=300,MATS_REGEN=5;
 // Heights: a fighter is BODY tall, walls and ramps rise one LEVEL, map buildings are SOLID tall.
 const BODY=104,MUZZLE=58,LEVEL=130,SOLID=145,EDGE=176,STEP=34,GRAVITY=900,JUMP_SPEED=390,MAX_BASE=LEVEL*2;
-// The sniper rifle: slow, instant and far. A hit at headAt or higher above the feet is a headshot.
-const SNIPER={wait:1300,damage:70,head:150,headAt:80,range:2900,wall:60};
+// The sniper rifle: slow and instant. It reaches right across the map and one hit kills. A hit at headAt or higher above the feet is a headshot.
+const SNIPER={wait:1300,damage:1000,head:1000,headAt:80,range:90000,wall:60,top:118};
 // The big map is the classic arena mirrored into four quarters, with a few landmarks between them.
 function bigMap(blocks,points){const out={world:{w:3600,h:2400},obstacles:[],spawns:[]};for(const[qx,qy,fx,fy]of[[0,0,false,false],[1800,0,true,false],[0,1300,false,true],[1800,1300,true,true]]){for(const o of blocks)out.obstacles.push({x:qx+(fx?1800-o.x-o.w:o.x),y:qy+(fy?1100-o.y-o.h:o.y),w:o.w,h:o.h});for(const[x,y]of points)out.spawns.push([qx+(fx?1800-x:x),qy+(fy?1100-y:y)])}out.obstacles.push({x:1720,y:1120,w:160,h:160},{x:560,y:1170,w:260,h:60},{x:2780,y:1170,w:260,h:60});return out}
 const baseOf=o=>o.z||0;
@@ -109,7 +109,7 @@ function piecesNear(index,x,y,r){const c=index.cell,out=[],seen=new Set();for(le
 const CLASSIC={world:WORLD,obstacles:OBSTACLES,spawns:SPAWNS}, BIG=bigMap(OBSTACLES,SPAWNS);
 const ROOM_WALLS=240, PLAYER_WALLS=40, SHOT_DAMAGE=27;
 const rooms=new Map(), since=Date.now();
-const VERSION='3.23.0';
+const VERSION='3.24.0';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)try{ws.send(JSON.stringify(data))}catch{}}
@@ -169,7 +169,7 @@ function joinRoom(ws,data){
  const code=codeOf(data.room),password=textOf(data.password),name=nameOf(data.name);
  let room=rooms.get(code);
  // 2.0.0 and newer clients use password rooms; only the 2D releases create legacy ones.
- const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','3.6.0','3.7.0','3.7.1','3.8.0','3.8.1','3.9.0','3.9.1','3.10.0','3.11.0','3.12.0','3.13.0','3.13.1','3.14.0','3.14.1','3.15.0','3.16.0','3.16.1','3.17.0','3.18.0','3.19.0','3.19.1','3.20.0','3.21.0','3.22.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
+ const legacyRequest=!['2.0.0','3.0.0','3.1.0','3.2.0','3.3.0','3.4.0','3.5.0','3.6.0','3.7.0','3.7.1','3.8.0','3.8.1','3.9.0','3.9.1','3.10.0','3.11.0','3.12.0','3.13.0','3.13.1','3.14.0','3.14.1','3.15.0','3.16.0','3.16.1','3.17.0','3.18.0','3.19.0','3.19.1','3.20.0','3.21.0','3.22.0','3.23.0',VERSION].includes(data.clientVersion)&&data.password===undefined;
  if(!room&&legacyRequest&&code){
    if(rooms.size>=MAX_ROOMS)return send(ws,{type:'error',message:'Room limit reached.'});
    room={code,status:'playing',building:false,heights:false,island:false,map:CLASSIC,chestOpen:new Map(),storm:null,builds:new Map(),changed:new Set(),legacy:true,hostName:name,hostId:null,players:new Map(),bullets:[],born:now()};rooms.set(code,room);
@@ -189,10 +189,10 @@ function joinRoom(ws,data){
 }
 function input(ws,data){const p=ws.player;if(!p||!p.alive||rooms.get(ws.room)?.status==='lobby'||!ws.bucket.consume())return;let{dx,dy,angle:a}=data;if(!Number.isFinite(dx)||!Number.isFinite(dy)||!Number.isFinite(a))return;dx=clamp(dx,-1,1);dy=clamp(dy,-1,1);const length=Math.hypot(dx,dy);if(length>1){dx/=length;dy/=length}p.dx=dx;p.dy=dy;p.angle=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);p.fire=data.fire===true;p.weapon=data.weapon==='sniper'?'sniper':'rifle';if(p.weapon==='sniper'&&p.fire)p.snipeWanted=true;p.dash=p.dash||data.dash===true;p.jump=p.jump||data.jump===true;p.slope=Number.isFinite(data.slope)&&rooms.get(ws.room).heights?clamp(data.slope,-1,1):0;p.inputAt=now()}
 // Bullets move in short steps so they can't skip through a thin wall. Returns true when the bullet is used up.
-function flyBullet(room,b,distance,at){const steps=Math.ceil(distance/6),sx=b.vx/SHOT_SPEED*distance/steps,sy=b.vy/SHOT_SPEED*distance/steps,sz=b.vz/SHOT_SPEED*distance/steps,{world}=room.map,close=nearbyPieces(room,b.x+sx*steps/2,b.y+sy*steps/2,distance/2+14);
- for(let n=0;n<steps;n++){b.x+=sx;b.y+=sy;b.z+=sz;if(b.z<0||b.x<4||b.y<4||b.x>world.w-4||b.y>world.h-4)return true;
+function flyBullet(room,b,distance,at){const steps=Math.ceil(distance/6),sx=b.vx/SHOT_SPEED*distance/steps,sy=b.vy/SHOT_SPEED*distance/steps,sz=b.vz/SHOT_SPEED*distance/steps,{world}=room.map,stretch=Math.min(steps,100),reach=Math.hypot(sx,sy)*stretch/2+14;let close=[];
+ for(let n=0;n<steps;n++){if(n%stretch===0)close=nearbyPieces(room,b.x+sx*stretch/2,b.y+sy*stretch/2,reach);b.x+=sx;b.y+=sy;b.z+=sz;if(b.z<0||b.x<4||b.y<4||b.x>world.w-4||b.y>world.h-4)return true;
   const piece=close.find(o=>gapTo(o,b.x,b.y)<4&&b.z>=baseOf(o)-3&&b.z<=surfaceNear(o,b.x,b.y)+3);if(piece){if(piece.hp!==undefined)damageWall(room,piece,b.sniper?SNIPER.wall:SHOT_DAMAGE);return true}
-  let victim;for(const p of room.players.values()){if(p.id!==b.owner&&p.alive&&at>p.inv&&Math.hypot(p.x-b.x,p.y-b.y)<RADIUS+5&&b.z>=p.z-4&&b.z<=p.z+BODY){victim=p;break}}
+  let victim;for(const p of room.players.values()){if(p.id!==b.owner&&p.alive&&at>p.inv&&Math.hypot(p.x-b.x,p.y-b.y)<RADIUS+5&&b.z>=p.z-4&&b.z<=p.z+(b.sniper?SNIPER.top:BODY)){victim=p;break}}
   if(victim){const head=!!b.sniper&&b.z>=victim.z+SNIPER.headAt;victim.hp=Math.max(0,victim.hp-(b.sniper?head?SNIPER.head:SNIPER.damage:SHOT_DAMAGE));if(victim.hp===0){victim.alive=false;victim.respawn=at+1800;victim.d++;const killer=room.players.get(b.owner);if(killer){killer.k++;killer.mats=Math.min(MATS_MAX,killer.mats+30)}broadcast(room,{type:'feed',text:(killer?killer.name:'UNKNOWN')+(head?' HEADSHOT ':b.sniper?' SNIPED ':' ELIMINATED ')+victim.name})}return true}}
  return false}
 // A sniper shot lands the moment it is fired; everyone is told its path so they can see the streak.

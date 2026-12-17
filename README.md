@@ -1,6 +1,12 @@
-# RIDGELINE ARENA v3.23.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.24.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
+
+## v3.24.0: your fighter shows your choice, and the sniper reaches everywhere
+
+- **Man, woman or other** now changes what you see from behind, in the lobby and in 2D: a blue, pink or green outfit, and a woman has long auburn hair down her back. Change it any time with the FIGHTER button, or D-pad left and right in the lobby.
+- **Sniper:** if the red dot is on someone, one shot takes them out at any distance. Walls still block it. Without the scope, the crosshair turns red only when the shot will hit. Online, other players' snipers work the same way.
+- **Recoil** now comes after the bullet leaves, so shots go where you aimed.
 
 ## Play online
 
@@ -206,7 +212,7 @@ The game can show a group chat from the owner's messaging app (<https://messagin
 
 - **2** takes out the sniper rifle, **1** goes back (also the mouse wheel, D-pad up, or the weapon button at the top).
 - Hold **right click** or **L2** to look through the 3x scope; on touch screens use **SCOPE**.
-- A shot lands instantly, reaches about four times as far as the rifle, does **70** damage, and a **headshot** takes a full-health player out. It needs 1.3 seconds to reload, shown by the bar in the scope. Walls stop it.
+- A shot lands instantly and takes anyone out with **one shot at any distance**. It needs 1.3 seconds to reload, shown by the bar in the scope. Walls stop it.
 
 ## Building and the big map
 
