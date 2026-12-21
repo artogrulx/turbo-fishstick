@@ -1,13 +1,83 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ridgeline Arena — Launcher</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#2a3f9a,#10173a 70%);color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:20px}h1{font-style:italic;letter-spacing:1px;margin:0 0 6px}h1 span{color:#ffd23f}p{color:#bfd0ff;min-height:3em;max-width:440px;margin:14px auto}button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:8px;padding:12px 20px;margin:6px;background:#ffd23f;color:#10204a}button[hidden]{display:none}.madeBy{display:block;margin:12px auto 0;text-align:center;font:italic 900 22px/1 system-ui,sans-serif;letter-spacing:3px;white-space:nowrap;pointer-events:none;user-select:none}.madeBy b{display:inline-block;font-weight:900;color:#ffd84a;text-shadow:0 2px 0 #b8400f,0 4px 0 #5b1d6e,0 0 12px #ffb02e99;animation:madeBounce 1.6s ease-in-out infinite,madeHue 3.2s linear infinite}.madeBy .sp{display:inline-block;width:.55em}@keyframes madeBounce{0%,60%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-6px) scale(1.18)}}@keyframes madeHue{0%{color:#ffd84a}25%{color:#ff6fd8}50%{color:#6fd8ff}75%{color:#7dff6a}100%{color:#ffd84a}}@media(prefers-reduced-motion:reduce){.madeBy b{animation:none}}.madeBy{font-size:26px;margin-top:26px}</style></head>
-<body><main><h1>RIDGELINE <span>ARENA</span></h1><p id="status" role="status">Getting the latest version…</p><button id="saved" type="button" hidden></button><button id="retry" type="button" hidden>Try again</button><div class="madeBy" aria-label="Made by Art A"><b style="animation-delay:0ms">M</b><b style="animation-delay:90ms">A</b><b style="animation-delay:180ms">D</b><b style="animation-delay:270ms">E</b><i class="sp"></i><b style="animation-delay:360ms">B</b><b style="animation-delay:450ms">Y</b><i class="sp"></i><b style="animation-delay:540ms">A</b><b style="animation-delay:630ms">R</b><b style="animation-delay:720ms">T</b><b style="animation-delay:810ms">.</b><b style="animation-delay:900ms">A</b><b style="animation-delay:990ms">!</b></div></main>
+<style>*{box-sizing:border-box}html,body{margin:0}
+body{min-height:100vh;position:relative;overflow-x:hidden;color:#fff;font:16px system-ui,sans-serif;text-align:center;background:linear-gradient(#0b1130 0%,#1d2f82 52%,#4d6bc0 100%)}
+.sky{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.2;animation:twinkle 3s ease-in-out infinite}
+.cloud{position:absolute;left:-380px;width:340px;height:64px;border-radius:50%;background:rgba(255,255,255,.1);filter:blur(10px);animation:drift 70s linear infinite}
+.isle{position:absolute;left:0;bottom:0;width:100%;height:20vh;min-height:90px}
+main{position:relative;z-index:1;max-width:820px;margin:0 auto;padding:26px 16px 22px}
+.logo{margin:0;font:italic 900 clamp(36px,9vw,70px)/1 system-ui,sans-serif;letter-spacing:2px;text-shadow:0 3px 0 #0a1a5c,0 0 24px #5b8bff88}
+.logo span{color:#ffd23f;text-shadow:0 3px 0 #b8400f,0 0 26px #ffb02ecc;animation:glow 3s ease-in-out infinite}
+.tag{margin:8px 0 0;color:#a9c0ff;font-weight:800;letter-spacing:3px;font-size:12px}
+.stage{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;margin:22px 0 6px}
+#radar{width:240px;height:240px;margin:8px 16px;border-radius:50%;border:2px solid rgba(190,215,255,.28);background:rgba(6,10,36,.6);box-shadow:0 0 34px rgba(91,224,74,.18)}
+.panel{width:340px;max-width:100%;margin:8px 16px;padding:18px;border-radius:16px;text-align:left;background:rgba(8,13,46,.62);border:1px solid rgba(190,215,255,.2)}
+#status{margin:0 0 12px;min-height:3em;color:#e6eeff;font-weight:700}
+.bar{height:9px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.14)}
+.bar i{display:block;width:38%;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffd23f,#ff8f3c);animation:slide 1.5s ease-in-out infinite alternate}
+body.done .bar i{animation:none;width:100%;background:#5be04a}body.fail .bar i{animation:none;width:100%;background:#ff5a4a}
+#ver{min-height:1.4em;margin:8px 0 0;color:#8fa6e6;font-size:13px}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:10px;padding:12px 20px;margin:6px 6px 0 0;background:#ffd23f;color:#10204a;box-shadow:0 4px 0 #b8860b}button:active{transform:translateY(2px);box-shadow:0 2px 0 #b8860b}button[hidden]{display:none}
+.tip{margin-top:14px;padding-top:12px;border-top:1px solid rgba(190,215,255,.16);font-size:14px;line-height:1.4;color:#d6e3ff;min-height:4.4em;transition:opacity .35s}.tip.off{opacity:0}
+.tip b{display:inline-block;margin-right:8px;padding:2px 7px;border-radius:6px;background:#ffd23f;color:#10204a;font-size:11px;letter-spacing:1px}
+.fighters{display:flex;flex-wrap:wrap;justify-content:center;margin:14px 0 4px}
+.f{margin:4px 14px}.f svg{display:block;margin:0 auto;animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}.f:nth-child(2) svg{animation-delay:.5s}.f:nth-child(3) svg{animation-delay:1s}
+.f figcaption{margin-top:4px;font-weight:900;letter-spacing:2px;font-size:12px}
+.pick{margin:2px 0 0;color:#8fa6e6;font-size:13px}
+.chips{margin:14px 0 0}.chip{display:inline-block;margin:4px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:13px;font-weight:700;color:#dbe6ff}
+.madeBy{display:block;margin:26px auto 0;text-align:center;font:italic 900 26px/1 system-ui,sans-serif;letter-spacing:3px;white-space:nowrap;pointer-events:none;user-select:none}.madeBy b{display:inline-block;font-weight:900;color:#ffd84a;text-shadow:0 2px 0 #b8400f,0 4px 0 #5b1d6e,0 0 12px #ffb02e99;animation:madeBounce 1.6s ease-in-out infinite,madeHue 3.2s linear infinite}.madeBy .sp{display:inline-block;width:.55em}
+.links{margin:16px 0 0;font-size:13px}.links a{color:#9fb8ff;margin:0 10px}
+@keyframes madeBounce{0%,60%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-6px) scale(1.18)}}@keyframes madeHue{0%{color:#ffd84a}25%{color:#ff6fd8}50%{color:#6fd8ff}75%{color:#7dff6a}100%{color:#ffd84a}}
+@keyframes slide{from{transform:translateX(-30%)}to{transform:translateX(165%)}}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 760px))}}@keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.9}}@keyframes glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
+@media(prefers-reduced-motion:reduce){.madeBy b,.logo span,.f svg,.cloud,.star,.bar i{animation:none}}</style></head>
+<body class="loading"><div class="sky" id="sky"><svg class="isle" viewBox="0 0 800 160" preserveAspectRatio="none" aria-hidden="true"><rect y="120" width="800" height="40" fill="#14306e"/><polygon points="0,125 90,96 150,112 240,70 320,108 390,84 470,114 560,60 650,104 720,90 800,118 800,128 0,128" fill="#0f2547"/><polygon points="0,130 120,112 220,126 330,104 430,128 540,110 640,127 740,108 800,126 800,140 0,140" fill="#173a5c"/><g fill="#0b2a3a"><polygon points="60,128 66,112 72,128"/><polygon points="76,130 83,110 90,130"/><polygon points="300,127 306,111 312,127"/><polygon points="520,128 527,108 534,128"/><polygon points="548,129 554,114 560,129"/><polygon points="700,127 706,112 712,127"/></g></svg></div>
+<main><h1 class="logo">RIDGELINE <span>ARENA</span></h1><p class="tag">ISLAND BATTLE · 3D · SOLO + ONLINE</p>
+<div class="stage"><canvas id="radar" width="240" height="240" aria-hidden="true"></canvas>
+<div class="panel"><p id="status" role="status">Getting the latest version…</p><div class="bar"><i></i></div><p id="ver"></p><button id="saved" type="button" hidden></button><button id="retry" type="button" hidden>Try again</button><div class="tip" id="tipbox"><b>TIP</b><span id="tip"></span></div></div></div>
+<div class="fighters" id="fighters"></div><p class="pick">Pick your fighter in the lobby. It changes how you look.</p>
+<div class="chips"><span class="chip">🏝 USA-sized island</span><span class="chip">🤖 60 roaming enemies</span><span class="chip">🌪 Closing storm</span><span class="chip">🚗 Drive cars</span><span class="chip">🧱 Build walls and ramps</span><span class="chip">🎯 One-shot sniper</span><span class="chip">🎮 Controller and touch</span><span class="chip">🌐 Online rooms</span></div>
+<div class="madeBy" aria-label="Made by Art A"><b style="animation-delay:0ms">M</b><b style="animation-delay:90ms">A</b><b style="animation-delay:180ms">D</b><b style="animation-delay:270ms">E</b><i class="sp"></i><b style="animation-delay:360ms">B</b><b style="animation-delay:450ms">Y</b><i class="sp"></i><b style="animation-delay:540ms">A</b><b style="animation-delay:630ms">R</b><b style="animation-delay:720ms">T</b><b style="animation-delay:810ms">.</b><b style="animation-delay:900ms">A</b><b style="animation-delay:990ms">!</b></div>
+<p class="links"><a href="https://artogrulx.github.io/turbo-fishstick/" target="_blank" rel="noopener">Game website</a><a href="https://github.com/artogrulx/turbo-fishstick/releases/latest" target="_blank" rel="noopener">Android app and downloads</a></p></main>
 <script>
+// ---- the look of the page: stars, clouds, the three fighters, tips and a radar with a closing storm ----
+(()=>{
+const $=id=>document.getElementById(id),still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+const sky=$('sky');for(let k=0;k<34;k++){const s=document.createElement('i');s.className='star';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*55+'%';s.style.animationDelay=(Math.random()*3).toFixed(2)+'s';sky.appendChild(s)}
+for(let k=0;k<3;k++){const c=document.createElement('i');c.className='cloud';c.style.top=(8+k*17)+'%';c.style.animationDelay=(-k*24)+'s';c.style.animationDuration=(60+k*14)+'s';sky.appendChild(c)}
+const fighter=(j,sh,pa,bo,ha,pk,cap,long)=>'<svg viewBox="0 0 64 112" width="82" height="144" aria-hidden="true">'+
+ (long?'<path d="M14 30c0-14 8-22 18-22s18 8 18 22v36c0 4-4 6-8 4l-2-24H24l-2 24c-4 2-8 0-8-4z" fill="'+ha+'"/>':'')+
+ '<rect x="20" y="70" width="10" height="30" rx="3" fill="'+pa+'"/><rect x="34" y="70" width="10" height="30" rx="3" fill="'+pa+'"/><rect x="18" y="97" width="13" height="10" rx="4" fill="'+bo+'"/><rect x="33" y="97" width="13" height="10" rx="4" fill="'+bo+'"/>'+
+ '<rect x="19" y="38" width="26" height="35" rx="8" fill="'+j+'"/><rect x="19" y="57" width="26" height="16" rx="6" fill="'+sh+'"/><rect x="23" y="38" width="3" height="28" fill="'+pk+'"/><rect x="38" y="38" width="3" height="28" fill="'+pk+'"/><rect x="31" y="40" width="2" height="31" fill="rgba(255,255,255,.35)"/>'+
+ '<rect x="10" y="40" width="9" height="28" rx="4.5" fill="'+j+'"/><rect x="45" y="40" width="9" height="28" rx="4.5" fill="'+j+'"/><circle cx="14.5" cy="70" r="4.2" fill="#f1c9a0"/><circle cx="49.5" cy="70" r="4.2" fill="#f1c9a0"/>'+
+ '<circle cx="32" cy="24" r="15" fill="#f1c9a0"/><path d="M17 22a15 15 0 0 1 30 0z" fill="'+cap+'"/><rect x="15" y="20" width="34" height="4" rx="2" fill="'+cap+'"/>'+
+ '<circle cx="26.5" cy="28" r="2.6" fill="#fff"/><circle cx="37.5" cy="28" r="2.6" fill="#fff"/><circle cx="27" cy="28.4" r="1.3" fill="#2b1a10"/><circle cx="37" cy="28.4" r="1.3" fill="#2b1a10"/>'+
+ '<path d="M28 34q4 3 8 0" stroke="'+(long?'#d1456f':'#8a4a3a')+'" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+const looks=[['MAN','#2f7de1','#1f55a8','#3a4262','#7a4a2a','#6b3f1d','#f28c28','#1c2b55',false],['WOMAN','#e8468f','#a92a65','#43356b','#eae6f0','#9a421c','#8f5fe0','#6e2a3a',true],['OTHER','#23b06a','#157a4b','#3a4262','#7a4a2a','#3a2415','#3f6fd8','#1f3d2e',false]];
+$('fighters').innerHTML=looks.map(l=>'<figure class="f" style="margin-left:14px;margin-right:14px">'+fighter(l[1],l[2],l[3],l[4],l[5],l[6],l[7],l[8])+'<figcaption style="color:'+l[1]+'">'+l[0]+'</figcaption></figure>').join('');
+const TIPS=['Sniper: put the red dot on anyone and one shot takes them out, however far away.','Open chests for guns and healing. Keys 1 to 7 pick your slot.','The storm keeps closing in. Stay inside the circle on your map.','Build walls, floors, ramps and roofs with Z, X, C and V.','Walk up to a car and press F to drive it.','PlayStation controller: the Create button opens the map and the touchpad looks around.','Press T to switch between third person and first person.','Enemies only attack once they see or hear you, so sneaking works.','Shoot a house window and the glass breaks.','Hold the left trigger or the right mouse button to aim. With the sniper you get a 3x scope.','The 2D edition has Big Screen, the touchpad and adaptive triggers too.','Choose Multiplayer, host your own room and share its password with friends.','Pick man, woman or other in the lobby. D-pad left and right changes it on a controller.'];
+let ti=Math.floor(Math.random()*TIPS.length);$('tip').textContent=TIPS[ti];
+setInterval(()=>{if(document.hidden)return;const box=$('tipbox');box.classList.add('off');setTimeout(()=>{$('tip').textContent=TIPS[ti=(ti+1)%TIPS.length];box.classList.remove('off')},350)},4600);
+// Radar: a safe circle that shrinks and grows, and players wandering about. Anyone caught outside it flashes red.
+const cv=$('radar'),g=cv.getContext('2d'),W=cv.width,C=W/2,dots=[];for(let k=0;k<24;k++)dots.push({a:Math.random()*6.283,r:8+Math.sqrt(Math.random())*(C-26),w:(Math.random()-.5)*.5});
+let raf=0,last=0;
+function draw(ms){const s=ms/1000,dt=Math.min(.1,s-last);last=s;const safe=C*(.5+.4*(.5+.5*Math.cos(s*.45))),sweep=s*1.7;g.clearRect(0,0,W,W);
+ g.save();g.beginPath();g.arc(C,C,C-2,0,6.283);g.clip();
+ g.fillStyle='rgba(148,60,210,.34)';g.fillRect(0,0,W,W);g.globalCompositeOperation='destination-out';g.beginPath();g.arc(C,C,safe,0,6.283);g.fill();g.globalCompositeOperation='source-over';
+ g.strokeStyle='rgba(150,190,255,.18)';g.lineWidth=1;for(let q=1;q<4;q++){g.beginPath();g.arc(C,C,q*(C-4)/4,0,6.283);g.stroke()}g.beginPath();g.moveTo(C,4);g.lineTo(C,W-4);g.moveTo(4,C);g.lineTo(W-4,C);g.stroke();
+ g.strokeStyle='#c9a0ff';g.lineWidth=2;g.beginPath();g.arc(C,C,safe,0,6.283);g.stroke();
+ for(let k=0;k<22;k++){g.fillStyle='rgba(91,224,74,'+(.2-k*.009).toFixed(3)+')';g.beginPath();g.moveTo(C,C);g.arc(C,C,C-4,sweep-k*.035-.035,sweep-k*.035);g.closePath();g.fill()}
+ for(const d of dots){d.a+=d.w*dt*.4;const x=C+Math.cos(d.a)*d.r,y=C+Math.sin(d.a)*d.r,out=d.r>safe;g.fillStyle=out?(Math.sin(s*9+d.a*5)>0?'#ff5a4a':'#7a2a2a'):'#ffd23f';g.beginPath();g.arc(x,y,out?2.6:3.2,0,6.283);g.fill()}
+ g.fillStyle='#fff';g.beginPath();g.arc(C,C,4.5+1.2*Math.sin(s*5),0,6.283);g.fill();g.strokeStyle='#5be04a';g.lineWidth=1.5;g.beginPath();g.arc(C,C,9,0,6.283);g.stroke();g.restore()}
+const loop=ms=>{draw(ms);raf=requestAnimationFrame(loop)};
+if(still)draw(1500);else{raf=requestAnimationFrame(loop);document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)raf=requestAnimationFrame(loop)})}
+})();
 // Runs the newest game from the server, so this file never needs replacing. Every time you are online it also saves
 // a copy (in two places), so with no internet the saved version still starts.
 (()=>{
 const SERVER='https://turbo-fishstick-w2a7.onrender.com',KEY='ridgeline-launcher-game',NOTE='ridgeline-launcher-note';
-const $=id=>document.getElementById(id),say=text=>{$('status').textContent=text};
+const $=id=>document.getElementById(id),say=text=>{$('status').textContent=text},state=s=>{document.body.className=s};
 let started=false,slow=0,limit=0,request=null;
 // Only a whole game page is run or saved, never an error page or half a download.
 const isGame=text=>typeof text==='string'&&text.includes("const VERSION='")&&text.includes('RIDGELINE ARENA')&&/<\/html>\s*$/i.test(text);
@@ -17,18 +87,18 @@ const idb=(mode,fn)=>new Promise(done=>{try{const open=indexedDB.open('ridgeline
 async function loadSaved(){let text=null;try{text=localStorage.getItem(KEY)}catch{}if(isGame(text))return text;text=await idb('readonly',store=>store.get(KEY));return isGame(text)?text:null}
 async function keep(text){let ok=false;try{localStorage.setItem(KEY,text);ok=localStorage.getItem(KEY)===text}catch{}const second=await idb('readwrite',store=>store.put(text,KEY));return ok||second!==null}
 function run(text){if(started)return;started=true;clearTimeout(slow);clearTimeout(limit);request?.abort();document.open();document.write(text);document.close()}
-function offerSaved(text){$('saved').hidden=!text;if(text)$('saved').textContent='Play saved version '+versionOf(text)+' now';return text}
-async function latest(){const mine=request=new AbortController();$('retry').hidden=true;const have=offerSaved(await loadSaved());
- if(have&&navigator.onLine===false){say('You are offline. Starting your saved version '+versionOf(have)+'…');slow=setTimeout(()=>run(have),500);return}
+function offerSaved(text){$('saved').hidden=!text;if(text){$('saved').textContent='Play saved version '+versionOf(text)+' now';$('ver').textContent='Saved on this device: v'+versionOf(text)}return text}
+async function latest(){const mine=request=new AbortController();$('retry').hidden=true;state('loading');const have=offerSaved(await loadSaved());
+ if(have&&navigator.onLine===false){state('done');say('You are offline. Starting your saved version '+versionOf(have)+'…');slow=setTimeout(()=>run(have),500);return}
  say('Getting the latest version…');
  slow=setTimeout(()=>say('The server is waking up. This can take about a minute…'),5000);limit=setTimeout(()=>mine.abort(),100000);
  try{const reply=await fetch(SERVER+'/play',{cache:'no-store',signal:mine.signal});if(!reply.ok)throw Error('bad reply');const text=await reply.text();if(!isGame(text))throw Error('not the game');
-  if(started)return;const saved=await keep(text),version=versionOf(text);
-  if(saved){try{localStorage.setItem(NOTE,JSON.stringify({v:version,first:!have}))}catch{}if(!have||versionOf(have)!==version){say('Saved version '+version+' for offline play ✓');await new Promise(go=>setTimeout(go,900))}}
+  if(started)return;const saved=await keep(text),version=versionOf(text);state('done');$('ver').textContent='Newest: v'+version;
+  if(saved){try{localStorage.setItem(NOTE,JSON.stringify({v:version,first:!have}))}catch{}if(!have||versionOf(have)!==version){say('Saved version '+version+' for offline play ✓');await new Promise(go=>setTimeout(go,900))}else{say('Ready · version '+version+' · dropping in…');await new Promise(go=>setTimeout(go,600))}}
   run(text)}
  catch{if(started)return;clearTimeout(slow);clearTimeout(limit);const text=have;
-  if(text){say('Could not reach the server. Starting your saved version '+versionOf(text)+'…');slow=setTimeout(()=>run(text),2000)}
-  else{say('Could not reach the server. Check your internet connection and try again.');$('retry').hidden=false}}}
+  if(text){state('done');say('Could not reach the server. Starting your saved version '+versionOf(text)+'…');slow=setTimeout(()=>run(text),2000)}
+  else{state('fail');say('Could not reach the server. Check your internet connection and try again.');$('retry').hidden=false}}}
 $('saved').addEventListener('click',async()=>{const text=await loadSaved();if(text)run(text)});
 $('retry').addEventListener('click',latest);
 latest();

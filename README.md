@@ -1,6 +1,10 @@
-# RIDGELINE ARENA v3.24.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.24.1 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
+
+## v3.24.1: a more interesting launcher
+
+- The launcher page now shows a radar with a closing storm, the man, woman and other fighters, rotating tips (useful while the server wakes up), a progress bar and the saved and newest versions. Loading, offline saving and retry work exactly as before. The game is the same as v3.24.0.
 
 ## v3.24.0: your fighter shows your choice, and the sniper reaches everywhere
 
