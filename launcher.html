@@ -44,8 +44,9 @@ button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:10px;p
 // ---- the look of the page: stars, clouds, the three fighters, tips and a radar with a closing storm ----
 (()=>{
 const $=id=>document.getElementById(id),still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
-const sky=$('sky');for(let k=0;k<34;k++){const s=document.createElement('i');s.className='star';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*55+'%';s.style.animationDelay=(Math.random()*3).toFixed(2)+'s';sky.appendChild(s)}
-for(let k=0;k<3;k++){const c=document.createElement('i');c.className='cloud';c.style.top=(8+k*17)+'%';c.style.animationDelay=(-k*24)+'s';c.style.animationDuration=(60+k*14)+'s';sky.appendChild(c)}
+const lite=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||(navigator.hardwareConcurrency||4)<=4;
+const sky=$('sky');for(let k=0;k<(lite?10:34);k++){const s=document.createElement('i');s.className='star';s.style.left=Math.random()*100+'%';s.style.top=Math.random()*55+'%';s.style.animationDelay=(Math.random()*3).toFixed(2)+'s';sky.appendChild(s)}
+for(let k=0;k<(lite?0:3);k++){const c=document.createElement('i');c.className='cloud';c.style.top=(8+k*17)+'%';c.style.animationDelay=(-k*24)+'s';c.style.animationDuration=(60+k*14)+'s';sky.appendChild(c)}
 const fighter=(j,sh,pa,bo,ha,pk,cap,long)=>'<svg viewBox="0 0 64 112" width="82" height="144" aria-hidden="true">'+
  (long?'<path d="M14 30c0-14 8-22 18-22s18 8 18 22v36c0 4-4 6-8 4l-2-24H24l-2 24c-4 2-8 0-8-4z" fill="'+ha+'"/>':'')+
  '<rect x="20" y="70" width="10" height="30" rx="3" fill="'+pa+'"/><rect x="34" y="70" width="10" height="30" rx="3" fill="'+pa+'"/><rect x="18" y="97" width="13" height="10" rx="4" fill="'+bo+'"/><rect x="33" y="97" width="13" height="10" rx="4" fill="'+bo+'"/>'+
@@ -70,7 +71,7 @@ function draw(ms){const s=ms/1000,dt=Math.min(.1,s-last);last=s;const safe=C*(.5
  for(let k=0;k<22;k++){g.fillStyle='rgba(91,224,74,'+(.2-k*.009).toFixed(3)+')';g.beginPath();g.moveTo(C,C);g.arc(C,C,C-4,sweep-k*.035-.035,sweep-k*.035);g.closePath();g.fill()}
  for(const d of dots){d.a+=d.w*dt*.4;const x=C+Math.cos(d.a)*d.r,y=C+Math.sin(d.a)*d.r,out=d.r>safe;g.fillStyle=out?(Math.sin(s*9+d.a*5)>0?'#ff5a4a':'#7a2a2a'):'#ffd23f';g.beginPath();g.arc(x,y,out?2.6:3.2,0,6.283);g.fill()}
  g.fillStyle='#fff';g.beginPath();g.arc(C,C,4.5+1.2*Math.sin(s*5),0,6.283);g.fill();g.strokeStyle='#5be04a';g.lineWidth=1.5;g.beginPath();g.arc(C,C,9,0,6.283);g.stroke();g.restore()}
-const loop=ms=>{draw(ms);raf=requestAnimationFrame(loop)};
+let drawn=0;const loop=ms=>{raf=requestAnimationFrame(loop);if(lite&&ms-drawn<66)return;drawn=ms;draw(ms)};
 if(still)draw(1500);else{raf=requestAnimationFrame(loop);document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)raf=requestAnimationFrame(loop)})}
 })();
 // Runs the newest game from the server, so this file never needs replacing. Every time you are online it also saves

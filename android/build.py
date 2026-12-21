@@ -45,8 +45,8 @@ def main():
     version = re.search(r"const VERSION='([\d.]+)'", game).group(1)
     major, minor, patch = map(int, version.split('.'))
     # With no internet and nothing saved yet, the app runs the copy inside it.
-    launcher = swap(read('launcher.html'), "else{say('Could not reach the server. Check your internet connection and try again.');$('retry').hidden=false}",
-                    "else{say('No internet. Starting the copy inside the app…');slow=setTimeout(()=>location.replace('game.html'),1200)}")
+    launcher = swap(read('launcher.html'), "else{state('fail');say('Could not reach the server. Check your internet connection and try again.');$('retry').hidden=false}",
+                    "else{state('done');say('No internet. Starting the copy inside the app…');slow=setTimeout(()=>location.replace('game.html'),1200)}")
     with tempfile.TemporaryDirectory() as work:
         os.makedirs(work + '/assets')
         os.makedirs(work + '/classes')
