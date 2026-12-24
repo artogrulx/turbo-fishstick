@@ -1,6 +1,12 @@
-# RIDGELINE ARENA v3.25.0 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.25.1 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
+
+## v3.25.1: controller and Big Screen fixes
+
+- **PS5 controller over USB:** "Failed to write the report" and the repeated disconnects are fixed. The game was sending a 62-byte report; the controller takes 47.
+- **Big Screen in full screen:** the menu opened behind the game, leaving it paused. It now shows, and so do the settings.
+- The Windows game is unchanged apart from its version number.
 
 ## v3.25.0: Windows edition
 

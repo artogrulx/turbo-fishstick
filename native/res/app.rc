@@ -3,8 +3,8 @@
 1 24 "app.manifest"
 
 1 VERSIONINFO
-FILEVERSION 3,25,0,0
-PRODUCTVERSION 3,25,0,0
+FILEVERSION 3,25,1,0
+PRODUCTVERSION 3,25,1,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -14,11 +14,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Ridgeline"
       VALUE "FileDescription", "Ridgeline Arena"
-      VALUE "FileVersion", "3.25.0"
+      VALUE "FileVersion", "3.25.1"
       VALUE "InternalName", "RidgelineArena"
       VALUE "OriginalFilename", "RidgelineArena.exe"
       VALUE "ProductName", "Ridgeline Arena"
-      VALUE "ProductVersion", "3.25.0"
+      VALUE "ProductVersion", "3.25.1"
     END
   END
   BLOCK "VarFileInfo"
