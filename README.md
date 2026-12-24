@@ -1,6 +1,14 @@
-# RIDGELINE ARENA v3.24.1 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.25.0 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
+
+## v3.25.0: Windows edition
+
+- A native Windows game in [`native/`](native/): C++ and Direct3D 11, no HTML, Python or CMD inside. [Download the installer](https://github.com/artogrulx/turbo-fishstick/releases/latest/download/RidgelineArenaSetup.exe).
+- The installer asks where to install, adds shortcuts, and can be removed from Windows' "Installed apps".
+- It updates itself from these releases: downloads in the background, checks the file's fingerprint, and switches over the next time you start.
+- Solo against 60 bots, online in the same rooms as the web game, mouse and keyboard, Xbox pads and DualSense.
+- Not in the Windows edition yet: the 2D view, chat, music player, big screen mode and the phone features.
 
 ## v3.24.1: a more interesting launcher
 

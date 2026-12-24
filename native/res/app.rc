@@ -1,0 +1,28 @@
+// Icon, manifest and the details Windows shows under Properties.
+1 ICON "app.ico"
+1 24 "app.manifest"
+
+1 VERSIONINFO
+FILEVERSION 3,25,0,0
+PRODUCTVERSION 3,25,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Ridgeline"
+      VALUE "FileDescription", "Ridgeline Arena"
+      VALUE "FileVersion", "3.25.0"
+      VALUE "InternalName", "RidgelineArena"
+      VALUE "OriginalFilename", "RidgelineArena.exe"
+      VALUE "ProductName", "Ridgeline Arena"
+      VALUE "ProductVersion", "3.25.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
