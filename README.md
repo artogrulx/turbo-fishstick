@@ -1,6 +1,11 @@
-# RIDGELINE ARENA v3.25.1 — 3D browser game + Render multiplayer
+# RIDGELINE ARENA v3.25.2 — 3D browser game + Render multiplayer
 
 A working **single-file 3D build-and-battle shooter** and a complete release website. No external game libraries, fonts, images, trackers, or CDN are needed for the HTML game. The ZIP contains the server and the complete 4-version archive.
+
+## v3.25.2: you can see your car
+
+- **Driving:** your car was below the bottom of the screen. The view now sits back and looks down, in the browser and Windows games.
+- **For store uploads:** `python3 tools/build-itch.py OUT` makes the browser copy for itch.io, and `EXTRA=-DRA_STORE` builds Windows without its own installer and updater.
 
 ## v3.25.1: controller and Big Screen fixes
 

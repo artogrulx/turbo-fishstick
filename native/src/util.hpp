@@ -46,8 +46,8 @@
 #include <vector>
 
 #ifndef RA_VERSION  // overridden only to test updating from an older version
-#define RA_VERSION "3.25.1"
-#define RA_VERSION_W L"3.25.1"
+#define RA_VERSION "3.25.2"
+#define RA_VERSION_W L"3.25.2"
 #endif
 
 static const double PI = 3.14159265358979323846;

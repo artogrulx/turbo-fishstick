@@ -343,7 +343,7 @@ struct Game {
     if (mode == MODE_HOME) return {me.x - 230, me.y, 92, 0, aimRow()};
     double angle = me.angle, feet = me.z, horizon = aimRow() + pitch * F + shake;
     if (!thirdPerson || scoped) { camTight = false; return {me.x, me.y, feet + (driving ? 56 : 64), angle, horizon}; }
-    double sb = driving ? 320 : 185, ox = -std::cos(angle) * sb - std::sin(angle) * 46, oy = -std::sin(angle) * sb + std::cos(angle) * 46;
+    double sb = driving ? 320 : 185, sd = driving ? 0 : 46, ox = -std::cos(angle) * sb - std::sin(angle) * sd, oy = -std::sin(angle) * sb + std::cos(angle) * sd;
     double reach = hypot2(ox, oy), z = feet + (driving ? 135 : 112), back = std::atan2(oy, ox);
     PieceList l;
     along(me.x, me.y, back, reach + 8, l);
@@ -352,7 +352,7 @@ struct Game {
     camTight = camTight ? reach * k < 78 : reach * k < 52;
     if (camTight) return {me.x, me.y, feet + 64, angle, horizon};
     // tip the view down while driving, or your own car sits below the bottom of the screen
-    return {me.x + ox * k, me.y + oy * k, z, angle, driving ? horizon - viewH * .24 : horizon};
+    return {me.x + ox * k, me.y + oy * k, z, angle, driving ? horizon - viewH * .3 : horizon};
   }
   std::vector<Actor> &foes() { return mode == MODE_SOLO ? bots : others; }
 
