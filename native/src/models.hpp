@@ -771,7 +771,7 @@ static inline C3 emitFighterHD(Mesh &g, std::vector<PartDraw> &parts, const Skin
   parts.push_back({mv ? P_BODY1 : P_BODY0, Wp(0, 0, tz), f, r, u, 1});
   C3 hd = Wp(.5 + lean * .5, 0, 98.5 + tz);
   parts.push_back({P_HEAD, hd, f, r, u, (float)HS});
-  bool blink = std::fmod(timeMs / 1000 + (blinkSeed % 7) * .9, 3.7) < .13;
+  bool blink = timeMs > 0 && std::fmod(timeMs / 1000 + (blinkSeed % 7) * .9, 3.7) < .13;  // time 0: a still picture
   parts.push_back({blink ? P_EYES1 : P_EYES0, hd, f, r, u, (float)HS});
   C3 sh[2] = {Wp(0, -13 * Wd, 80 + tz), Wp(0, 13 * Wd, 80 + tz)};
   bool sniper = ps.weapon == W_SNIPER;

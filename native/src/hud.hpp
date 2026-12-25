@@ -414,7 +414,7 @@ inline void App::drawHud(const Cam &cam) {
     ui.text(cx, H * .68f, banner, died ? 44.f : 34.f, fade(died ? rgbc(0xff7a6a) : rgbc(0xffd66a), a), 1, 2, true);
   }
   if (!me.alive && !lobby) ui.text(cx, H * .4f, "RESPAWNING...", 54, rgbc(0xffffff), 1, 6, true);
-  if (frameNow - jobStart < 14000 && g.mode == MODE_SOLO && !paused && !showMap) {
+  if (frameNow - jobStart < 14000 && g.mode == MODE_SOLO && !paused && !showMap && !isShot()) {
     const char *help = usingPad ? "Sticks move and look  \xC2\xB7  R2 fire  \xC2\xB7  L2 aim  \xC2\xB7  L1 R1 weapons  \xC2\xB7  Triangle build  \xC2\xB7  Create map  \xC2\xB7  Options pause"
                                 : "WASD move  \xC2\xB7  Mouse aim  \xC2\xB7  Left click fire  \xC2\xB7  Right click scope  \xC2\xB7  1-7 weapons  \xC2\xB7  Z X C V build  \xC2\xB7  N map  \xC2\xB7  Esc pause";
     float a = (float)clampv((14000 - (frameNow - jobStart)) / 1000, 0.0, 1.0);

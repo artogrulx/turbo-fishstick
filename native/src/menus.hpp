@@ -269,7 +269,9 @@ inline void App::drawSettings() {
   std::string up = st == Updater::CHECKING ? "Checking..." : st == Updater::CURRENT ? "You have the newest version." : st == Updater::DOWNLOADING ? "Downloading an update..."
                    : st == Updater::READY ? "Update ready. Restart to use it." : st == Updater::FAILED ? "Could not check just now." : "";
   ui.text(px + 40, py + ph - 70, "Version " RA_VERSION "   " + up, 19, col(170, 186, 220));
+#ifndef RA_STORE
   if (ui.button(px + pw - 650, py + ph - 88, 340, 60, "CHECK FOR UPDATES", 0, st != Updater::CHECKING && st != Updater::DOWNLOADING && st != Updater::READY)) updater.checkNow();
+#endif
   if (ui.button(px + pw - 290, py + ph - 88, 250, 60, "DONE", 1)) {
     showSettings = false;
     set.save();

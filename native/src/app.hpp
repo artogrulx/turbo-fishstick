@@ -476,6 +476,13 @@ struct App {
   void drawPause();
   void drawLobby();
   void drawUpdateBanner();
+  // store pictures (stage.hpp)
+  void stageShot(int n);
+  void drawArt();
+  Cam artCam();
+  bool shotDone = false;
+  bool isShot() const { return args.scene.rfind(L"shot", 0) == 0; }
+  bool isArt() const { return args.scene.rfind(L"art", 0) == 0 || args.scene.rfind(L"logo", 0) == 0; }
   void drawNotices();
   void drawHud(const Cam &cam);
   void drawScopeView();
@@ -508,7 +515,9 @@ inline bool App::init(const Args &a) {
   if (!hidden) {
     audio.start();
     pads.start();
+#ifndef RA_STORE  // Steam and itch.io update the game themselves
     updater.start();
+#endif
   }
   applyAudio();
 #ifdef RA_UPDATE_TEST
@@ -591,7 +600,7 @@ inline void App::update(double dt) {
     if (std::fmod(t, 11.0) < dt) controls.drive = true;
   }
   if (screen == S_PLAY && game.mode == MODE_SOLO) {
-    if (!paused && !showSettings) {
+    if (!paused && !showSettings && !isShot()) {  // a store shot is held still
       game.applyControls(controls);
       game.updateSolo(dt, controls);
     }
@@ -610,8 +619,8 @@ inline void App::draw(double dt) {
   Cam cam{0, 0, 90, 0, game.aimRow()};
   bool world = screen != S_LOADING && rendererReady;
   if (world) {
-    cam = screen == S_PLAY ? game.camera(paused ? 0 : game.camShake()) : menuCam(screen == S_FIGHTER);
-    ren.render(game, cam, controls, frameNow, paused && game.mode == MODE_SOLO ? 0 : dt);
+    cam = screen == S_PLAY ? game.camera(paused ? 0 : game.camShake()) : isArt() ? artCam() : menuCam(screen == S_FIGHTER);
+    ren.render(game, cam, controls, isArt() || isShot() ? 0 : frameNow, paused && game.mode == MODE_SOLO ? 0 : dt);
   } else {
     float dark[4] = {.02f, .03f, .06f, 1};
     gfx.ctx->OMSetRenderTargets(1, &back, nullptr);
@@ -622,6 +631,7 @@ inline void App::draw(double dt) {
   if (screen == S_PLAY && gameControlsActive()) { in = UiInput(); }
   ui.begin(in);
   if (screen == S_LOADING) drawLoading(dt);
+  else if (screen == S_MENU && isArt()) drawArt();
   else if (screen == S_PLAY) {
     drawHud(cam);
     if (game.mode == MODE_ONLINE && net.status == "lobby" && !paused && !showSettings) drawLobby();
@@ -694,10 +704,11 @@ inline void App::run() {
         if (args.scene == L"multi") go(S_MULTI);
         if (args.scene == L"fighter") go(S_FIGHTER);
         if (args.scene == L"settings") showSettings = true;
-        if (args.scene == L"map") { game.myLook = set.look = std::max(0, set.look); startSolo(); }
+        if (args.scene == L"map" || isShot()) { game.myLook = set.look = std::max(0, set.look); startSolo(); }
       }
       if (args.scene == L"map" && screen == S_PLAY) showMap = true;
-      bool inGame = args.scene == L"solo" || args.scene == L"online" || args.scene == L"map";
+      if (isShot() && screen == S_PLAY && !shotDone) { stageShot(_wtoi(args.scene.c_str() + 4)); shotDone = true; }
+      bool inGame = args.scene == L"solo" || args.scene == L"online" || args.scene == L"map" || isShot();
       bool ready = args.scene == L"load" ? frames >= args.frames : inGame ? screen == S_PLAY && gameFrames >= args.frames : shownFrames > args.frames;
       if (ready) {
         gfx.screenshot(args.screenshot);

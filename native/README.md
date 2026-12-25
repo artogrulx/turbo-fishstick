@@ -10,6 +10,10 @@ Needs only [Zig](https://ziglang.org/download/) (it brings the Windows headers a
 ZIG=/path/to/zig OUT=build ./build.sh
 ```
 
+## Store edition
+
+`EXTRA=-DRA_STORE OUT=build-store ./build.sh` leaves out the installer and the self-updater, for Steam or itch.io, which do both themselves.
+
 ## Release
 
 Set `RA_VERSION` in `src/util.hpp`, build, and attach the same file to the GitHub release twice:
@@ -22,6 +26,7 @@ Set `RA_VERSION` in `src/util.hpp`, build, and attach the same file to the GitHu
 | Switch | What it does |
 | --- | --- |
 | `--screenshot f.bmp --scene menu` | draws a screen off-screen and saves it (`load`, `solo`, `map`, `multi`, `settings`, `fighter`, `setup`, `uninstall`) |
+| `--scene shot1` to `shot5`, `art`, `art-hero`, `logo-black`, `logo-white` | store pictures, set up in `src/stage.hpp` (use with `--screenshot` and `--size`) |
 | `--autotest --frames N` | plays a solo match by itself and logs frame times |
 | `--server URL --room NAME --pass P [--join]` | with `--autotest`, plays online |
 | `--install-to DIR`, `--remove-from DIR` | install or remove without windows |

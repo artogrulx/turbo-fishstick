@@ -3,6 +3,7 @@
 #include "hud.hpp"
 #include "installer.hpp"
 #include "menus.hpp"
+#include "stage.hpp"
 
 static LONG WINAPI crashed(EXCEPTION_POINTERS *e) {
   logLine(fmt("crash %08lx at %p (module base %p)", e->ExceptionRecord->ExceptionCode, e->ExceptionRecord->ExceptionAddress, (void *)GetModuleHandleW(nullptr)));
@@ -51,6 +52,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   }
   if (argv) LocalFree(argv);
 
+#ifndef RA_STORE  // the store edition has no installer of its own
   if (installQuiet) {
     std::string r = setupio::install({quietDir, true, true}, nullptr, nullptr);
     logLine("install: " + (r.empty() ? std::string("ok") : r));
@@ -78,6 +80,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     Installer ins;
     return ins.run(args, from);
   }
+#endif
+  (void)setup; (void)uninstall; (void)installQuiet; (void)removeQuiet;  // unused in the store edition
 
   HANDLE running = CreateMutexW(nullptr, FALSE, RA_RUNNING_MUTEX);
   App *app = new App();  // large; keep it off the stack
